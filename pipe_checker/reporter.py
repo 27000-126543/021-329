@@ -20,6 +20,9 @@ class ReportGenerator:
         self.project_type: ProjectType = None
         self.metadata: Dict = {}
         self.validation_issues: List[Dict] = []
+        self.config_source: str = ""
+        self.config_source_detail: str = ""
+        self.config_values: Dict = {}
 
     def load_data(self) -> None:
         issues_file = os.path.join(self.output_folder, "check_issues.json")
@@ -32,6 +35,9 @@ class ReportGenerator:
         issues_data = load_json(issues_file)
         self.project_type = ProjectType(issues_data.get("project_type", ProjectType.COMMERCIAL.value))
         self.issues = self._deserialize_issues(issues_data.get("issues", []))
+        self.config_source = issues_data.get("config_source", "未知")
+        self.config_source_detail = issues_data.get("config_source_detail", "")
+        self.config_values = issues_data.get("config_values", {})
 
         if os.path.exists(metadata_file):
             self.metadata = load_json(metadata_file)
@@ -107,6 +113,15 @@ class ReportGenerator:
         console.print(f"\n[bold]项目信息[/bold]")
         console.print(f"  项目类型: {self.project_type.value}")
         console.print(f"  报告生成时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+        if self.config_source:
+            source_style = "green" if "默认" in self.config_source else "yellow"
+            console.print(f"  规则来源: [{source_style}]{self.config_source}[/{source_style}] ({self.config_source_detail})")
+            if self.config_values:
+                console.print(f"  规则阈值: 净高{self.config_values.get('min_clear_height', '?')}m / "
+                              f"间距{self.config_values.get('min_pipe_spacing', '?')}m / "
+                              f"容差{self.config_values.get('elevation_conflict_tolerance', '?')}m / "
+                              f"检修口{self.config_values.get('access_panel_clearance', '?')}m")
 
         if self.metadata:
             console.print(f"  管线总数量: {self.metadata.get('total_pipes', 'N/A')}")
@@ -317,6 +332,14 @@ class ReportGenerator:
         lines.append("")
         lines.append(f"项目类型: {self.project_type.value}")
         lines.append(f"报告生成时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+        if self.config_source:
+            lines.append(f"规则来源: {self.config_source} ({self.config_source_detail})")
+            if self.config_values:
+                lines.append(f"规则阈值: 最小净高={self.config_values.get('min_clear_height', '?')}m / "
+                            f"最小间距={self.config_values.get('min_pipe_spacing', '?')}m / "
+                            f"标高容差={self.config_values.get('elevation_conflict_tolerance', '?')}m / "
+                            f"检修口净距={self.config_values.get('access_panel_clearance', '?')}m")
         lines.append("")
 
         if self.metadata:
@@ -500,6 +523,18 @@ class ReportGenerator:
         lines.append("")
         lines.append(f"- **项目类型**: {self.project_type.value}")
         lines.append(f"- **报告生成时间**: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+        if self.config_source:
+            source_badge = "🟢" if "默认" in self.config_source else "🟡"
+            lines.append("")
+            lines.append("## 规则配置")
+            lines.append("")
+            lines.append(f"- **规则来源**: {source_badge} {self.config_source} ({self.config_source_detail})")
+            if self.config_values:
+                lines.append(f"- **最小净高**: {self.config_values.get('min_clear_height', '?')}m")
+                lines.append(f"- **最小管线间距**: {self.config_values.get('min_pipe_spacing', '?')}m")
+                lines.append(f"- **标高冲突容差**: {self.config_values.get('elevation_conflict_tolerance', '?')}m")
+                lines.append(f"- **检修口净距要求**: {self.config_values.get('access_panel_clearance', '?')}m")
         lines.append("")
 
         if self.metadata:
@@ -531,16 +566,45 @@ class ReportGenerator:
         element_issues = self._group_by_element()
         multi_issue = {elem: issues for elem, issues in element_issues.items() if len(issues) >= 2}
         if multi_issue:
-            lines.append("## 📋 重点关注：同一构件涉及多个问题")
+            lines.append("## 📋 构件复核清单")
             lines.append("")
-            lines.append(f"> 共 {len(multi_issue)} 个构件涉及多个问题，建议重点复核")
+            lines.append(f"> 共 {len(multi_issue)} 个构件涉及多个问题，按构件编号整理，可逐一处理")
             lines.append("")
-            lines.append("| 构件编号 | 问题数量 | 问题类型 |")
-            lines.append("|---------|---------|---------|")
-            for elem, issues in sorted(multi_issue.items(), key=lambda x: len(x[1]), reverse=True):
-                issue_types = sorted(set(i.issue_type.value for i in issues))
-                lines.append(f"| `{elem}` | {len(issues)} | {', '.join(issue_types)} |")
-            lines.append("")
+
+            sorted_elements = sorted(multi_issue.items(),
+                                    key=lambda x: (
+                                        -len([i for i in x[1] if i.risk_level == RiskLevel.HIGH]),
+                                        -len(x[1]),
+                                        x[0]
+                                    ))
+
+            for idx, (elem, issues) in enumerate(sorted_elements, 1):
+                issues.sort(key=lambda x: (x.risk_level.value, x.issue_type.value))
+                high_count = len([i for i in issues if i.risk_level == RiskLevel.HIGH])
+                cross_count = len([i for i in issues if i.is_cross_system])
+
+                lines.append(f"### [{idx}] `{elem}`")
+                lines.append("")
+                lines.append(f"- **楼层**: {issues[0].floor}")
+                lines.append(f"- **轴网**: {issues[0].grid_axis}")
+                lines.append(f"- **问题总数**: {len(issues)} 个 (🔴 高风险 {high_count} 个"
+                            f"{f', 🔗 跨专业 {cross_count} 个' if cross_count > 0 else ''})")
+                lines.append("")
+                lines.append("| # | 风险 | 问题类型 | 问题说明 | 关联构件 | 处理建议 |")
+                lines.append("|---|------|---------|---------|---------|---------|")
+
+                for j, issue in enumerate(issues, 1):
+                    risk_icon = "🔴" if issue.risk_level == RiskLevel.HIGH else \
+                               "🟡" if issue.risk_level == RiskLevel.MEDIUM else "🟢"
+                    cross_marker = " <kbd>跨专业</kbd>" if issue.is_cross_system else ""
+                    related_elems = [e for e in issue.involved_elements if e != elem]
+                    related_str = ", ".join(related_elems) if related_elems else "—"
+                    suggestion = issue.suggestion if issue.suggestion else "—"
+                    type_display = issue.issue_type.value + cross_marker
+
+                    lines.append(f"| {j} | {risk_icon} | {type_display} | {issue.description} | `{related_str}` | {suggestion} |")
+
+                lines.append("")
 
         grouped = self._group_by_floor_grid_system()
         system_order = ["暖通_风管", "电气_桥架", "给排水_水管", "消防_喷淋", "消防_消火栓"]
@@ -564,24 +628,28 @@ class ReportGenerator:
                 )
 
                 for system_display in systems_in_grid:
-                    lines.append(f"##### 🔧 专业: {system_display}")
-                    lines.append("")
-
                     issues = grouped[floor][grid][system_display]
                     issues.sort(key=lambda x: (x.risk_level.value, x.issue_type.value))
 
-                    lines.append("| 序号 | 风险 | 问题类型 | 构件编号 | 问题描述 | 处理建议 |")
-                    lines.append("|------|------|---------|---------|---------|---------|")
+                    cross_count = sum(1 for i in issues if i.is_cross_system)
+                    cross_badge = f" <span style=\"color:orange\">🔗 跨专业×{cross_count}</span>" if cross_count > 0 else ""
+                    lines.append(f"##### 🔧 专业: {system_display}{cross_badge}")
+                    lines.append("")
+
+                    lines.append("| 序号 | 风险 | 类型 | 构件编号 | 问题描述 | 处理建议 |")
+                    lines.append("|------|------|------|---------|---------|---------|")
 
                     for idx, issue in enumerate(issues, 1):
                         risk_icon = "🔴" if issue.risk_level == RiskLevel.HIGH else \
                                    "🟡" if issue.risk_level == RiskLevel.MEDIUM else "🟢"
                         is_stuck = issue.details.get('is_stuck', False)
+                        cross_marker = " <kbd>跨专业</kbd>" if issue.is_cross_system else ""
                         stuck_marker = " ⚠️贴紧" if is_stuck else ""
                         elements = ", ".join(issue.involved_elements)
                         suggestion = issue.suggestion if issue.suggestion else "—"
+                        type_display = issue.issue_type.value + cross_marker
                         desc = issue.description + stuck_marker
-                        lines.append(f"| {idx} | {risk_icon} | {issue.issue_type.value} | `{elements}` | {desc} | {suggestion} |")
+                        lines.append(f"| {idx} | {risk_icon} | {type_display} | `{elements}` | {desc} | {suggestion} |")
 
                     lines.append("")
 

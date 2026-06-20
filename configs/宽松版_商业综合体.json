@@ -1,0 +1,14 @@
+{
+  "project_type": "商业综合体",
+  "min_clear_height": 2.2,
+  "min_pipe_spacing": 0.3,
+  "elevation_conflict_tolerance": 0.1,
+  "access_panel_clearance": 0.4,
+  "area_classifications": {
+    "大堂": 2.6,
+    "走廊": 2.2,
+    "商铺": 2.4,
+    "停车场": 2.0,
+    "机房": 1.8
+  }
+}

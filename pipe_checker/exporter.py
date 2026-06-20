@@ -92,6 +92,9 @@ class ResultExporter:
             df_summary = self._build_summary_dataframe()
             df_summary.to_excel(writer, sheet_name='检查问题汇总', index=False)
 
+            df_element_review = self._build_element_review_dataframe()
+            df_element_review.to_excel(writer, sheet_name='构件复核清单', index=False)
+
             if self.validation_issues:
                 df_validation = self._build_validation_dataframe()
                 df_validation.to_excel(writer, sheet_name='数据缺失提醒', index=False)
@@ -110,7 +113,7 @@ class ResultExporter:
 
             self._adjust_column_widths(writer)
 
-        sheet_list = ["检查问题汇总"]
+        sheet_list = ["检查问题汇总", "构件复核清单"]
         if self.validation_issues:
             sheet_list.append("数据缺失提醒")
         sheet_list.extend(["统计概览", "各专业问题统计"])
@@ -137,6 +140,65 @@ class ResultExporter:
             for sys in issue.unique_systems:
                 systems.add(sys.value)
         return sorted(systems)
+
+    def _group_issues_by_element(self) -> Dict[str, List[CheckIssue]]:
+        element_issues = defaultdict(list)
+        for issue in self.issues:
+            for elem in issue.involved_elements:
+                element_issues[elem].append(issue)
+        return element_issues
+
+    def _build_element_review_dataframe(self) -> pd.DataFrame:
+        element_issues = self._group_issues_by_element()
+        multi_issue = {elem: issues for elem, issues in element_issues.items() if len(issues) >= 2}
+
+        data = []
+        sorted_elements = sorted(multi_issue.items(),
+                                key=lambda x: (
+                                    -len([i for i in x[1] if i.risk_level == RiskLevel.HIGH]),
+                                    -len(x[1]),
+                                    x[0]
+                                ))
+
+        for elem_idx, (elem, issues) in enumerate(sorted_elements, 1):
+            issues_sorted = sorted(issues, key=lambda x: (x.risk_level.value, x.issue_type.value))
+            high_count = len([i for i in issues_sorted if i.risk_level == RiskLevel.HIGH])
+            cross_count = len([i for i in issues_sorted if i.is_cross_system])
+            issue_types = "、".join(sorted(set(i.issue_type.value for i in issues_sorted)))
+
+            for issue_idx, issue in enumerate(issues_sorted, 1):
+                related_elems = [e for e in issue.involved_elements if e != elem]
+                related_str = "、".join(related_elems) if related_elems else "-"
+                related_systems = "、".join([s.value for s in issue.unique_systems])
+
+                row = {
+                    '构件序号': elem_idx,
+                    '构件编号': elem,
+                    '楼层': issues_sorted[0].floor,
+                    '轴网': issues_sorted[0].grid_axis,
+                    '问题总数': len(issues_sorted),
+                    '高风险数': high_count,
+                    '跨专业数': cross_count,
+                    '问题类型汇总': issue_types,
+                    '问题序号': issue_idx,
+                    '风险等级': issue.risk_level.value,
+                    '问题类型': issue.issue_type.value,
+                    '是否跨专业': '是' if issue.is_cross_system else '否',
+                    '关联专业': related_systems,
+                    '问题说明': issue.description,
+                    '关联构件': related_str,
+                    '处理建议': issue.suggestion,
+                }
+                data.append(row)
+
+        if not data:
+            return pd.DataFrame(columns=[
+                '构件序号', '构件编号', '楼层', '轴网', '问题总数', '高风险数',
+                '跨专业数', '问题类型汇总', '问题序号', '风险等级', '问题类型',
+                '是否跨专业', '关联专业', '问题说明', '关联构件', '处理建议'
+            ])
+
+        return pd.DataFrame(data)
 
     def _build_per_system_dataframes(self) -> Dict[str, pd.DataFrame]:
         system_issues = defaultdict(list)

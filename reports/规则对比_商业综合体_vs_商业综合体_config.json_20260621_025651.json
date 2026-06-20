@@ -1,0 +1,55 @@
+{
+  "project_type": "商业综合体",
+  "config_a": {
+    "source": "内置默认规则",
+    "source_detail": "商业综合体",
+    "total": 41,
+    "by_risk": {
+      "高风险": 31,
+      "中风险": 10
+    },
+    "by_type": {
+      "标高冲突": 17,
+      "净高不足": 8,
+      "检修口遮挡": 9,
+      "管线间距过小": 7
+    },
+    "by_system": {
+      "暖通_风管": 22,
+      "消防_喷淋": 11,
+      "电气_桥架": 16,
+      "给排水_水管": 16
+    }
+  },
+  "config_b": {
+    "source": "指定配置文件",
+    "source_detail": "商业综合体_config.json",
+    "total": 41,
+    "by_risk": {
+      "高风险": 31,
+      "中风险": 10
+    },
+    "by_type": {
+      "标高冲突": 17,
+      "净高不足": 8,
+      "检修口遮挡": 9,
+      "管线间距过小": 7
+    },
+    "by_system": {
+      "暖通_风管": 22,
+      "消防_喷淋": 11,
+      "电气_桥架": 16,
+      "给排水_水管": 16
+    }
+  },
+  "threshold_diff": [],
+  "summary": {
+    "only_in_a": 0,
+    "only_in_b": 0,
+    "common": 41,
+    "risk_changes": 0
+  },
+  "only_a_details": [],
+  "only_b_details": [],
+  "risk_changes": []
+}

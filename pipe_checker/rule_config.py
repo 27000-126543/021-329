@@ -1,6 +1,7 @@
 import os
 import json
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
+from dataclasses import dataclass
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
@@ -14,20 +15,39 @@ console = Console()
 DEFAULT_CONFIG_FOLDER = "./configs"
 
 
+@dataclass
+class ConfigInfo:
+    config: ProjectConfig
+    source: str
+    source_detail: str
+
+
 class RuleConfigManager:
     def __init__(self, config_folder: str = DEFAULT_CONFIG_FOLDER):
         self.config_folder = config_folder
         self._custom_configs: Dict[ProjectType, ProjectConfig] = {}
 
-    def get_config(self, project_type: ProjectType, config_file: Optional[str] = None) -> ProjectConfig:
+    def get_config_info(self, project_type: ProjectType, config_file: Optional[str] = None,
+                        use_default: bool = False) -> ConfigInfo:
+        if use_default:
+            config = PROJECT_CONFIGS.get(project_type, PROJECT_CONFIGS[ProjectType.COMMERCIAL])
+            return ConfigInfo(config=config, source="内置默认规则", source_detail=project_type.value)
+
         if config_file and os.path.exists(config_file):
-            return self._load_config_from_file(config_file)
+            config = self._load_config_from_file(config_file)
+            filename = os.path.basename(config_file)
+            return ConfigInfo(config=config, source="指定配置文件", source_detail=filename)
 
         custom_file = os.path.join(self.config_folder, f"{project_type.value}_config.json")
         if os.path.exists(custom_file):
-            return self._load_config_from_file(custom_file)
+            config = self._load_config_from_file(custom_file)
+            return ConfigInfo(config=config, source="已保存方案", source_detail=project_type.value)
 
-        return PROJECT_CONFIGS.get(project_type, PROJECT_CONFIGS[ProjectType.COMMERCIAL])
+        config = PROJECT_CONFIGS.get(project_type, PROJECT_CONFIGS[ProjectType.COMMERCIAL])
+        return ConfigInfo(config=config, source="内置默认规则", source_detail=project_type.value)
+
+    def get_config(self, project_type: ProjectType, config_file: Optional[str] = None) -> ProjectConfig:
+        return self.get_config_info(project_type, config_file).config
 
     def _load_config_from_file(self, filepath: str) -> ProjectConfig:
         data = load_json(filepath)

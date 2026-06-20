@@ -1,0 +1,397 @@
+{
+  "project_type": "商业综合体",
+  "config_a": {
+    "source": "内置默认规则",
+    "source_detail": "商业综合体",
+    "total": 41,
+    "by_risk": {
+      "高风险": 31,
+      "中风险": 10
+    },
+    "by_type": {
+      "标高冲突": 17,
+      "净高不足": 8,
+      "检修口遮挡": 9,
+      "管线间距过小": 7
+    },
+    "by_system": {
+      "暖通_风管": 22,
+      "消防_喷淋": 11,
+      "电气_桥架": 16,
+      "给排水_水管": 16
+    }
+  },
+  "config_b": {
+    "source": "指定配置文件",
+    "source_detail": "宽松版_商业综合体.json",
+    "total": 24,
+    "by_risk": {
+      "高风险": 15,
+      "中风险": 9
+    },
+    "by_type": {
+      "标高冲突": 7,
+      "净高不足": 2,
+      "检修口遮挡": 8,
+      "管线间距过小": 7
+    },
+    "by_system": {
+      "暖通_风管": 17,
+      "电气_桥架": 9,
+      "给排水_水管": 7,
+      "消防_喷淋": 5
+    }
+  },
+  "threshold_diff": [
+    {
+      "name": "最小净高",
+      "value_a": 2.4,
+      "value_b": 2.2,
+      "unit": "m",
+      "diff": -0.2
+    },
+    {
+      "name": "最小管线间距",
+      "value_a": 0.15,
+      "value_b": 0.3,
+      "unit": "m",
+      "diff": 0.15
+    },
+    {
+      "name": "标高冲突容差",
+      "value_a": 0.05,
+      "value_b": 0.1,
+      "unit": "m",
+      "diff": 0.05
+    },
+    {
+      "name": "检修口净距",
+      "value_a": 0.5,
+      "value_b": 0.4,
+      "unit": "m",
+      "diff": -0.1
+    },
+    {
+      "name": "区域净高 - 停车场",
+      "value_a": 2.2,
+      "value_b": 2.0,
+      "unit": "m",
+      "diff": -0.2
+    },
+    {
+      "name": "区域净高 - 商铺",
+      "value_a": 2.6,
+      "value_b": 2.4,
+      "unit": "m",
+      "diff": -0.2
+    },
+    {
+      "name": "区域净高 - 大堂",
+      "value_a": 2.8,
+      "value_b": 2.6,
+      "unit": "m",
+      "diff": -0.2
+    },
+    {
+      "name": "区域净高 - 机房",
+      "value_a": 2.0,
+      "value_b": 1.8,
+      "unit": "m",
+      "diff": -0.2
+    },
+    {
+      "name": "区域净高 - 走廊",
+      "value_a": 2.4,
+      "value_b": 2.2,
+      "unit": "m",
+      "diff": -0.2
+    }
+  ],
+  "summary": {
+    "only_in_a": 17,
+    "only_in_b": 0,
+    "common": 24,
+    "risk_changes": 0
+  },
+  "only_a_details": [
+    {
+      "issue_type": "净高不足",
+      "risk_level": "高风险",
+      "floor": "1层",
+      "grid_axis": "1轴-2轴",
+      "description": "电气_桥架底标高2.70m，低于大堂净高要求2.80m",
+      "involved_elements": [
+        "ELEC-004"
+      ],
+      "systems": [
+        "电气_桥架"
+      ],
+      "is_cross_system": false,
+      "suggestion": "建议将ELEC-004抬高至少0.15m，或调整路由"
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "1层",
+      "grid_axis": "1轴-2轴",
+      "description": "暖通_风管与电气_桥架标高重叠0.10m",
+      "involved_elements": [
+        "HVAC-005",
+        "ELEC-004"
+      ],
+      "systems": [
+        "暖通_风管",
+        "电气_桥架"
+      ],
+      "is_cross_system": true,
+      "suggestion": "建议调整HVAC-005或ELEC-004的标高，错开至少0.15m"
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "1层",
+      "grid_axis": "1轴-2轴",
+      "description": "电气_桥架与给排水_水管标高重叠0.05m",
+      "involved_elements": [
+        "ELEC-004",
+        "PLUM-004"
+      ],
+      "systems": [
+        "电气_桥架",
+        "给排水_水管"
+      ],
+      "is_cross_system": true,
+      "suggestion": "建议调整ELEC-004或PLUM-004的标高，错开至少0.15m"
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "1层",
+      "grid_axis": "2轴-3轴",
+      "description": "消防_喷淋与给排水_水管标高重叠0.07m",
+      "involved_elements": [
+        "FIRE-004",
+        "PLUM-005"
+      ],
+      "systems": [
+        "消防_喷淋",
+        "给排水_水管"
+      ],
+      "is_cross_system": true,
+      "suggestion": "建议调整FIRE-004或PLUM-005的标高，错开至少0.15m"
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管与电气_桥架标高重叠0.08m",
+      "involved_elements": [
+        "HVAC-002",
+        "ELEC-002"
+      ],
+      "systems": [
+        "暖通_风管",
+        "电气_桥架"
+      ],
+      "is_cross_system": true,
+      "suggestion": "建议调整HVAC-002或ELEC-002的标高，错开至少0.15m"
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "电气_桥架与给排水_水管标高重叠0.09m",
+      "involved_elements": [
+        "ELEC-002",
+        "PLUM-001"
+      ],
+      "systems": [
+        "电气_桥架",
+        "给排水_水管"
+      ],
+      "is_cross_system": true,
+      "suggestion": "建议调整ELEC-002或PLUM-001的标高，错开至少0.15m"
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管与消防_喷淋标高重叠0.08m",
+      "involved_elements": [
+        "HVAC-001",
+        "FIRE-001"
+      ],
+      "systems": [
+        "暖通_风管",
+        "消防_喷淋"
+      ],
+      "is_cross_system": true,
+      "suggestion": "建议调整HVAC-001或FIRE-001的标高，错开至少0.15m"
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "消防_喷淋与给排水_水管标高重叠0.07m",
+      "involved_elements": [
+        "FIRE-001",
+        "PLUM-001"
+      ],
+      "systems": [
+        "消防_喷淋",
+        "给排水_水管"
+      ],
+      "is_cross_system": true,
+      "suggestion": "建议调整FIRE-001或PLUM-001的标高，错开至少0.15m"
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管与给排水_水管标高重叠0.07m",
+      "involved_elements": [
+        "HVAC-002",
+        "PLUM-001"
+      ],
+      "systems": [
+        "暖通_风管",
+        "给排水_水管"
+      ],
+      "is_cross_system": true,
+      "suggestion": "建议调整HVAC-002或PLUM-001的标高，错开至少0.15m"
+    },
+    {
+      "issue_type": "净高不足",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "消防_喷淋底标高2.30m，低于default净高要求2.40m",
+      "involved_elements": [
+        "FIRE-002"
+      ],
+      "systems": [
+        "消防_喷淋"
+      ],
+      "is_cross_system": false,
+      "suggestion": "建议将FIRE-002抬高至少0.15m，或调整路由"
+    },
+    {
+      "issue_type": "净高不足",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "给排水_水管底标高2.28m，低于default净高要求2.40m",
+      "involved_elements": [
+        "PLUM-002"
+      ],
+      "systems": [
+        "给排水_水管"
+      ],
+      "is_cross_system": false,
+      "suggestion": "建议将PLUM-002抬高至少0.17m，或调整路由"
+    },
+    {
+      "issue_type": "净高不足",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "给排水_水管底标高2.30m，低于default净高要求2.40m",
+      "involved_elements": [
+        "PLUM-003"
+      ],
+      "systems": [
+        "给排水_水管"
+      ],
+      "is_cross_system": false,
+      "suggestion": "建议将PLUM-003抬高至少0.15m，或调整路由"
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "电气_桥架与给排水_水管标高重叠0.08m",
+      "involved_elements": [
+        "ELEC-003",
+        "PLUM-002"
+      ],
+      "systems": [
+        "电气_桥架",
+        "给排水_水管"
+      ],
+      "is_cross_system": true,
+      "suggestion": "建议调整ELEC-003或PLUM-002的标高，错开至少0.15m"
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "电气_桥架与给排水_水管标高重叠0.05m",
+      "involved_elements": [
+        "ELEC-003",
+        "PLUM-003"
+      ],
+      "systems": [
+        "电气_桥架",
+        "给排水_水管"
+      ],
+      "is_cross_system": true,
+      "suggestion": "建议调整ELEC-003或PLUM-003的标高，错开至少0.15m"
+    },
+    {
+      "issue_type": "检修口遮挡",
+      "risk_level": "中风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "暖通_风管检修口被暖通_风管遮挡，净距仅0.45m",
+      "involved_elements": [
+        "HVAC-003",
+        "HVAC-004"
+      ],
+      "systems": [
+        "暖通_风管",
+        "暖通_风管"
+      ],
+      "is_cross_system": false,
+      "suggestion": "建议将HVAC-004抬高或平移，保证检修口上方至少0.50m的操作空间"
+    },
+    {
+      "issue_type": "净高不足",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "G轴-G/1轴",
+      "description": "消防_喷淋底标高2.30m，低于default净高要求2.40m",
+      "involved_elements": [
+        "STICK-005"
+      ],
+      "systems": [
+        "消防_喷淋"
+      ],
+      "is_cross_system": false,
+      "suggestion": "建议将STICK-005抬高至少0.15m，或调整路由"
+    },
+    {
+      "issue_type": "净高不足",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "G轴-G/1轴",
+      "description": "消防_喷淋底标高2.30m，低于default净高要求2.40m",
+      "involved_elements": [
+        "STICK-006"
+      ],
+      "systems": [
+        "消防_喷淋"
+      ],
+      "is_cross_system": false,
+      "suggestion": "建议将STICK-006抬高至少0.15m，或调整路由"
+    }
+  ],
+  "only_b_details": [],
+  "risk_changes": []
+}

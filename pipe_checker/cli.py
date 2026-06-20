@@ -10,6 +10,7 @@ from .checker import run_checks
 from .reporter import generate_report
 from .exporter import export_summary
 from .rule_config import show_config_command, create_config_command, list_configs_command
+from .rule_comparison import compare_rules
 
 console = Console()
 
@@ -53,7 +54,9 @@ def read(folder, project_type, output):
               help=f'输出文件夹路径，默认: {DEFAULT_OUTPUT_FOLDER}')
 @click.option('--config-file', '-c', default=None,
               help='自定义规则配置文件路径（可选，使用自定义阈值）')
-def check(project_type, output, config_file):
+@click.option('--default', '-d', 'use_default', is_flag=True, default=False,
+              help='强制使用内置默认规则，忽略已保存方案')
+def check(project_type, output, config_file, use_default):
     """按预设规则检查管线排布问题"""
     console.print(Panel(
         Text("🔍 规则检查", style="bold magenta", justify="center"),
@@ -62,7 +65,7 @@ def check(project_type, output, config_file):
 
     try:
         pt = ProjectType(project_type)
-        run_checks(pt, output, config_file)
+        run_checks(pt, output, config_file, use_default)
     except Exception as e:
         console.print(f"[red]✗ 检查失败: {str(e)}[/red]")
         raise SystemExit(1)
@@ -118,10 +121,12 @@ def export(format, output, filename):
               help=f'输出文件夹路径，默认: {DEFAULT_OUTPUT_FOLDER}')
 @click.option('--config-file', '-c', default=None,
               help='自定义规则配置文件路径（可选）')
+@click.option('--default', '-d', 'use_default', is_flag=True, default=False,
+              help='强制使用内置默认规则，忽略已保存方案')
 @click.option('--export-format', '-e', default=None,
               type=click.Choice(['excel', 'csv'], case_sensitive=False),
               help='完成后自动导出汇总表（可选）')
-def run(folder, project_type, output, config_file, export_format):
+def run(folder, project_type, output, config_file, use_default, export_format):
     """一键执行完整检查流程"""
     console.print(Panel(
         Text("⚡ 一键管综检查", style="bold yellow", justify="center"),
@@ -135,7 +140,7 @@ def run(folder, project_type, output, config_file, export_format):
         read_pipe_list(folder, pt, output)
 
         console.print("\n[bold]第二步: 执行规则检查[/bold]")
-        run_checks(pt, output, config_file)
+        run_checks(pt, output, config_file, use_default)
 
         console.print("\n[bold]第三步: 生成检查报告[/bold]")
         generate_report(output)
@@ -148,6 +153,38 @@ def run(folder, project_type, output, config_file, export_format):
 
     except Exception as e:
         console.print(f"[red]✗ 检查失败: {str(e)}[/red]")
+        raise SystemExit(1)
+
+
+@main.command(help="对比两套规则方案的检查结果")
+@click.option('--project-type', '-t',
+              type=click.Choice([e.value for e in ProjectType]),
+              prompt='请选择项目类型',
+              help='项目类型（商业综合体、医院、住宅地下室）')
+@click.option('--output', '-o', default=DEFAULT_OUTPUT_FOLDER,
+              help=f'输出文件夹路径，默认: {DEFAULT_OUTPUT_FOLDER}')
+@click.option('--config-a', '-a', default=None,
+              help='方案A 配置文件路径（可选，不指定则使用默认或已保存方案）')
+@click.option('--default-a', '-d', 'use_default_a', is_flag=True, default=False,
+              help='方案A 使用内置默认规则')
+@click.option('--config-b', '-b', default=None,
+              help='方案B 配置文件路径（可选，不指定则使用默认或已保存方案）')
+@click.option('--default-b', '-e', 'use_default_b', is_flag=True, default=False,
+              help='方案B 使用内置默认规则')
+def compare(project_type, output, config_a, use_default_a, config_b, use_default_b):
+    """对比两套规则方案的检查结果差异"""
+    console.print(Panel(
+        Text("🔄 规则方案对比", style="bold cyan", justify="center"),
+        border_style="cyan"
+    ))
+
+    try:
+        pt = ProjectType(project_type)
+        compare_rules(project_type=pt.value, output_folder=output,
+                     config_a=config_a, use_default_a=use_default_a,
+                     config_b=config_b, use_default_b=use_default_b)
+    except Exception as e:
+        console.print(f"[red]✗ 对比失败: {str(e)}[/red]")
         raise SystemExit(1)
 
 

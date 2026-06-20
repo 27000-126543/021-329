@@ -9,24 +9,29 @@ from rich.text import Text
 from .models import PipeSegment, CheckIssue, IssueType, RiskLevel, ProjectConfig, ProjectType, PipeSystem
 from .utils import load_json, save_json, format_elevation, get_system_display_name
 from .config import PROJECT_CONFIGS, DEFAULT_OUTPUT_FOLDER
-from .rule_config import RuleConfigManager
+from .rule_config import RuleConfigManager, ConfigInfo
 
 console = Console()
 
 
 class PipeChecker:
     def __init__(self, project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER,
-                 config_file: str = None):
+                 config_file: str = None, use_default_config: bool = False):
         self.project_type = project_type
         self.config_file = config_file
-        self.config: ProjectConfig = self._load_config()
+        self.use_default_config = use_default_config
+        self.config_info: ConfigInfo = self._load_config_info()
+        self.config: ProjectConfig = self.config_info.config
         self.output_folder = output_folder
         self.pipes: List[PipeSegment] = []
         self.issues: List[CheckIssue] = []
 
-    def _load_config(self) -> ProjectConfig:
+    def _load_config_info(self) -> ConfigInfo:
         config_manager = RuleConfigManager()
-        return config_manager.get_config(self.project_type, self.config_file)
+        return config_manager.get_config_info(self.project_type, self.config_file, self.use_default_config)
+
+    def _load_config(self) -> ProjectConfig:
+        return self._load_config_info().config
 
     def load_pipes_from_file(self) -> List[PipeSegment]:
         pipes_file = os.path.join(self.output_folder, "pipes_data.json")
@@ -67,6 +72,7 @@ class PipeChecker:
 
         console.print(f"\n[bold cyan]正在执行检查规则...[/bold cyan]")
         console.print(f"  项目类型: {self.project_type.value}")
+        console.print(f"  规则来源: [green]{self.config_info.source}[/green] ({self.config_info.source_detail})")
         console.print(f"  最小净高要求: {self.config.min_clear_height}m")
         console.print(f"  最小管线间距: {self.config.min_pipe_spacing}m")
         console.print(f"  标高冲突容差: {self.config.elevation_conflict_tolerance}m")
@@ -315,6 +321,15 @@ class PipeChecker:
 
         issues_data = {
             "project_type": self.project_type.value,
+            "config_source": self.config_info.source,
+            "config_source_detail": self.config_info.source_detail,
+            "config_values": {
+                "min_clear_height": self.config.min_clear_height,
+                "min_pipe_spacing": self.config.min_pipe_spacing,
+                "elevation_conflict_tolerance": self.config.elevation_conflict_tolerance,
+                "access_panel_clearance": self.config.access_panel_clearance,
+                "area_classifications": self.config.area_classifications,
+            },
             "total_issues": len(self.issues),
             "high_risk": len([i for i in self.issues if i.risk_level == RiskLevel.HIGH]),
             "medium_risk": len([i for i in self.issues if i.risk_level == RiskLevel.MEDIUM]),
@@ -375,7 +390,7 @@ class PipeChecker:
 
 
 def run_checks(project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER,
-               config_file: str = None) -> List[CheckIssue]:
-    checker = PipeChecker(project_type, output_folder, config_file)
+               config_file: str = None, use_default_config: bool = False) -> List[CheckIssue]:
+    checker = PipeChecker(project_type, output_folder, config_file, use_default_config)
     issues = checker.run_all_checks()
     return issues
