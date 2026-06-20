@@ -9,17 +9,24 @@ from rich.text import Text
 from .models import PipeSegment, CheckIssue, IssueType, RiskLevel, ProjectConfig, ProjectType, PipeSystem
 from .utils import load_json, save_json, format_elevation, get_system_display_name
 from .config import PROJECT_CONFIGS, DEFAULT_OUTPUT_FOLDER
+from .rule_config import RuleConfigManager
 
 console = Console()
 
 
 class PipeChecker:
-    def __init__(self, project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER):
+    def __init__(self, project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER,
+                 config_file: str = None):
         self.project_type = project_type
-        self.config: ProjectConfig = PROJECT_CONFIGS[project_type]
+        self.config_file = config_file
+        self.config: ProjectConfig = self._load_config()
         self.output_folder = output_folder
         self.pipes: List[PipeSegment] = []
         self.issues: List[CheckIssue] = []
+
+    def _load_config(self) -> ProjectConfig:
+        config_manager = RuleConfigManager()
+        return config_manager.get_config(self.project_type, self.config_file)
 
     def load_pipes_from_file(self) -> List[PipeSegment]:
         pipes_file = os.path.join(self.output_folder, "pipes_data.json")
@@ -47,6 +54,7 @@ class PipeChecker:
                 top_elevation=p["top_elevation"],
                 has_access_panel=p.get("has_access_panel", False),
                 remarks=p.get("remarks", ""),
+                inferred_fields=p.get("inferred_fields", []),
             )
             pipes.append(pipe)
         return pipes
@@ -114,6 +122,7 @@ class PipeChecker:
                             description=f"{get_system_display_name(p1.system)}与{get_system_display_name(p2.system)}标高重叠{format_elevation(overlap)}",
                             involved_elements=[p1.element_id, p2.element_id],
                             systems=[p1.system, p2.system],
+                            is_cross_system=True,
                             suggestion=f"建议调整{p1.element_id}或{p2.element_id}的标高，错开至少{format_elevation(self.config.elevation_conflict_tolerance + 0.1)}",
                             details={
                                 "pipe1": {
@@ -191,6 +200,7 @@ class PipeChecker:
 
                         clearance = abs(other_pipe.bottom_elevation - access_pipe.top_elevation)
                         if clearance < self.config.access_panel_clearance:
+                            is_cross = access_pipe.system != other_pipe.system
                             issue = CheckIssue(
                                 issue_type=IssueType.ACCESS_BLOCKED,
                                 risk_level=RiskLevel.MEDIUM,
@@ -199,6 +209,7 @@ class PipeChecker:
                                 description=f"{get_system_display_name(access_pipe.system)}检修口被{get_system_display_name(other_pipe.system)}遮挡，净距仅{format_elevation(clearance)}",
                                 involved_elements=[access_pipe.element_id, other_pipe.element_id],
                                 systems=[access_pipe.system, other_pipe.system],
+                                is_cross_system=is_cross,
                                 suggestion=f"建议将{other_pipe.element_id}抬高或平移，保证检修口上方至少{format_elevation(self.config.access_panel_clearance)}的操作空间",
                                 details={
                                     "access_pipe": {
@@ -317,6 +328,7 @@ class PipeChecker:
                     "description": issue.description,
                     "involved_elements": issue.involved_elements,
                     "systems": [s.value for s in issue.systems],
+                    "is_cross_system": issue.is_cross_system,
                     "suggestion": issue.suggestion,
                     "details": issue.details,
                 }
@@ -362,7 +374,8 @@ class PipeChecker:
         console.print(table)
 
 
-def run_checks(project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER) -> List[CheckIssue]:
-    checker = PipeChecker(project_type, output_folder)
+def run_checks(project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER,
+               config_file: str = None) -> List[CheckIssue]:
+    checker = PipeChecker(project_type, output_folder, config_file)
     issues = checker.run_all_checks()
     return issues

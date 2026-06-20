@@ -9,6 +9,7 @@
       "missing_fields": [
         "构件编号"
       ],
+      "inferred_fields": [],
       "row_data": {
         "构件编号": "",
         "系统": "暖通_风管",
@@ -36,6 +37,7 @@
       "missing_fields": [
         "楼层"
       ],
+      "inferred_fields": [],
       "row_data": {
         "构件编号": "TEST-002",
         "系统": "电气_桥架",
@@ -63,6 +65,7 @@
       "missing_fields": [
         "轴网"
       ],
+      "inferred_fields": [],
       "row_data": {
         "构件编号": "TEST-003",
         "系统": "给排水_水管",
@@ -90,6 +93,9 @@
       "missing_fields": [
         "底标高"
       ],
+      "inferred_fields": [
+        "底标高"
+      ],
       "row_data": {
         "构件编号": "TEST-004",
         "系统": "消防_喷淋",
@@ -109,12 +115,17 @@
         "有检修口": "否",
         "备注": "走廊"
       },
-      "severity": "warning"
+      "severity": "info"
     },
     {
       "row_number": 6,
       "source_file": "测试_缺失数据.csv",
       "missing_fields": [
+        "底标高",
+        "顶标高"
+      ],
+      "inferred_fields": [
+        "底标高",
         "顶标高"
       ],
       "row_data": {
@@ -130,13 +141,13 @@
         "终点Z": "3.0",
         "宽度": "1.2",
         "高度": "0.6",
-        "直径": "是",
-        "底标高": "大堂",
+        "直径": "",
+        "底标高": "",
         "顶标高": "",
-        "有检修口": "",
-        "备注": ""
+        "有检修口": "是",
+        "备注": "大堂"
       },
-      "severity": "warning"
+      "severity": "info"
     }
   ]
 }

@@ -31,16 +31,32 @@ class IssueType(str, Enum):
     MISSING_DATA = "数据缺失"
 
 
+class ValidationSeverity(str, Enum):
+    INFO = "info"
+    WARNING = "warning"
+    ERROR = "error"
+
+
 @dataclass
 class ValidationIssue:
     row_number: int
     source_file: str
     missing_fields: List[str]
-    row_data: Dict
-    severity: str = "warning"
+    inferred_fields: List[str] = field(default_factory=list)
+    row_data: Dict = field(default_factory=dict)
+    severity: ValidationSeverity = ValidationSeverity.WARNING
+
+    @property
+    def is_inferred(self) -> bool:
+        return len(self.inferred_fields) > 0 and len(self.missing_fields) > 0
+
+    @property
+    def is_fully_missing(self) -> bool:
+        return len(self.inferred_fields) == 0 and len(self.missing_fields) > 0
 
     def __str__(self):
-        return f"行{self.row_number} ({self.source_file}): 缺少字段 {', '.join(self.missing_fields)}"
+        status = "已推算" if self.is_inferred else "缺失"
+        return f"行{self.row_number} ({self.source_file}): [{status}] {', '.join(self.missing_fields)}"
 
 
 @dataclass
@@ -58,6 +74,7 @@ class PipeSegment:
     top_elevation: float
     has_access_panel: bool = False
     remarks: str = ""
+    inferred_fields: List[str] = field(default_factory=list)
 
     @property
     def length(self) -> float:
@@ -103,6 +120,7 @@ class CheckIssue:
     systems: List[PipeSystem] = field(default_factory=list)
     suggestion: str = ""
     details: Dict = field(default_factory=dict)
+    is_cross_system: bool = False
 
     @property
     def primary_system(self) -> PipeSystem:
@@ -111,6 +129,20 @@ class CheckIssue:
     @property
     def primary_system_display(self) -> str:
         return self.primary_system.value
+
+    @property
+    def all_system_displays(self) -> List[str]:
+        return [s.value for s in self.systems]
+
+    @property
+    def unique_systems(self) -> List[PipeSystem]:
+        seen = set()
+        unique = []
+        for s in self.systems:
+            if s not in seen:
+                seen.add(s)
+                unique.append(s)
+        return unique
 
 
 @dataclass

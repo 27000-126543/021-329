@@ -57,6 +57,7 @@ class ReportGenerator:
                 description=i["description"],
                 involved_elements=i["involved_elements"],
                 systems=systems,
+                is_cross_system=i.get("is_cross_system", False),
                 suggestion=i.get("suggestion", ""),
                 details=i.get("details", {}),
             )
@@ -73,8 +74,9 @@ class ReportGenerator:
     def _group_by_floor_grid_system(self) -> Dict[str, Dict[str, Dict[str, List[CheckIssue]]]]:
         grouped = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
         for issue in self.issues:
-            system_display = issue.primary_system_display
-            grouped[issue.floor][issue.grid_axis][system_display].append(issue)
+            unique_systems = issue.unique_systems
+            for sys in unique_systems:
+                grouped[issue.floor][issue.grid_axis][sys.value].append(issue)
         return grouped
 
     def generate_reports(self) -> tuple:
@@ -151,20 +153,69 @@ class ReportGenerator:
         table = Table(show_header=True, header_style="bold yellow")
         table.add_column("构件编号", style="cyan")
         table.add_column("问题数量", justify="right")
+        table.add_column("高风险", justify="right")
         table.add_column("问题类型")
 
         for elem, issues in sorted(multi_issue.items(), key=lambda x: len(x[1]), reverse=True):
             issue_types = sorted(set(i.issue_type.value for i in issues))
-            table.add_row(elem, str(len(issues)), ", ".join(issue_types))
+            high_count = len([i for i in issues if i.risk_level == RiskLevel.HIGH])
+            table.add_row(elem, str(len(issues)), str(high_count), ", ".join(issue_types))
 
         console.print(table)
-        console.print("[yellow]提示：以上构件涉及多个问题，建议重点复核。[/yellow]")
+        console.print("[yellow]提示：以上构件涉及多个问题，建议按构件编号一次性复核处理。[/yellow]")
+
+    def _print_element_review_list(self) -> None:
+        element_issues = self._group_by_element()
+        multi_issue = {elem: issues for elem, issues in element_issues.items() if len(issues) >= 2}
+
+        if not multi_issue:
+            return
+
+        console.print(f"\n[bold magenta]📑 构件复核清单（详细）[/bold magenta]")
+        console.print("=" * 80)
+        console.print("[dim]按构件编号整理，工程师可按构件逐一处理[/dim]")
+        console.print()
+
+        sorted_elements = sorted(multi_issue.items(),
+                                key=lambda x: (
+                                    -len([i for i in x[1] if i.risk_level == RiskLevel.HIGH]),
+                                    -len(x[1]),
+                                    x[0]
+                                ))
+
+        for idx, (elem, issues) in enumerate(sorted_elements[:10], 1):
+            issues.sort(key=lambda x: (x.risk_level.value, x.issue_type.value))
+
+            console.print(f"\n[bold]  [{idx}] 构件: [cyan]{elem}[/cyan] [dim](共{len(issues)}个问题)[/dim][/bold]")
+            console.print(f"      楼层: {issues[0].floor} | 轴网: {issues[0].grid_axis}")
+            console.print(f"      {'─' * 60}")
+
+            for j, issue in enumerate(issues, 1):
+                risk_icon = "🔴" if issue.risk_level == RiskLevel.HIGH else \
+                           "🟡" if issue.risk_level == RiskLevel.MEDIUM else "🟢"
+                cross_tag = " [跨专业]" if issue.is_cross_system else ""
+                related_elems = [e for e in issue.involved_elements if e != elem]
+
+                console.print(f"      {risk_icon} {j}. {issue.issue_type.value}{cross_tag}")
+                console.print(f"         问题: {issue.description}")
+                if related_elems:
+                    console.print(f"         关联构件: {', '.join(related_elems)}")
+                if issue.suggestion:
+                    console.print(f"         建议: [green]{issue.suggestion}[/green]")
+
+            console.print()
+
+        if len(sorted_elements) > 10:
+            console.print(f"\n[dim]... 还有 {len(sorted_elements) - 10} 个多问题构件，详见完整报告[/dim]")
 
     def _print_detailed_issues(self) -> None:
+        self._print_element_review_list()
+
         grouped = self._group_by_floor_grid_system()
 
         console.print(f"\n[bold]按楼层、轴网、专业排列的详细问题[/bold]")
         console.print("=" * 80)
+        console.print("[dim]注：跨专业问题会在相关专业下各出现一次，方便各专业分别复核[/dim]")
 
         system_order = ["暖通_风管", "电气_桥架", "给排水_水管", "消防_喷淋", "消防_消火栓"]
 
@@ -183,16 +234,20 @@ class ReportGenerator:
                     issues = grouped[floor][grid][system_display]
                     issues.sort(key=lambda x: (x.risk_level.value, x.issue_type.value))
 
-                    console.print(f"\n    [bold magenta]▶ 专业: {system_display}[/bold magenta]")
+                    cross_count = len([i for i in issues if i.is_cross_system])
+                    cross_info = f" [dim](含{cross_count}项跨专业)[/dim]" if cross_count > 0 else ""
+
+                    console.print(f"\n    [bold magenta]▶ 专业: {system_display}[/bold magenta]{cross_info}")
 
                     for issue in issues:
                         risk_color = "red" if issue.risk_level == RiskLevel.HIGH else \
                                     "yellow" if issue.risk_level == RiskLevel.MEDIUM else "green"
                         elements = ", ".join(issue.involved_elements)
+                        cross_tag = " [blue]【跨专业】[/blue]" if issue.is_cross_system else ""
 
                         console.print(f"      [{risk_color}]●[/{risk_color}] "
                                       f"[{risk_color}]{issue.risk_level.value}[/{risk_color}] "
-                                      f"| {issue.issue_type.value} "
+                                      f"| {issue.issue_type.value}{cross_tag} "
                                       f"| 构件: [cyan]{elements}[/cyan]")
                         console.print(f"         {issue.description}")
                         if issue.suggestion:
@@ -202,26 +257,54 @@ class ReportGenerator:
         if not self.validation_issues:
             return
 
-        console.print(f"\n[bold red]⚠️  原始数据缺失提醒（共{len(self.validation_issues)}条）[/bold red]")
+        inferred_issues = [i for i in self.validation_issues if i.get('inferred_fields')]
+        fully_missing_issues = [i for i in self.validation_issues if not i.get('inferred_fields')]
+
+        console.print(f"\n[bold yellow]⚠️  原始数据缺失提醒（共{len(self.validation_issues)}条）[/bold yellow]")
         console.print("-" * 80)
 
-        table = Table(show_header=True, header_style="bold red")
-        table.add_column("源文件", style="cyan")
-        table.add_column("行号", justify="right")
-        table.add_column("缺失字段", style="yellow")
+        if inferred_issues:
+            console.print(f"[blue]【已推算补全】共{len(inferred_issues)}条 - 数据可用，建议复核[/blue]")
+            table = Table(show_header=True, header_style="bold blue")
+            table.add_column("源文件", style="cyan")
+            table.add_column("行号", justify="right")
+            table.add_column("推算字段", style="green")
+            table.add_column("原缺失字段", style="yellow")
 
-        for issue in self.validation_issues[:10]:
-            table.add_row(
-                issue.get("source_file", "N/A"),
-                str(issue.get("row_number", "N/A")),
-                ", ".join(issue.get("missing_fields", []))
-            )
+            for issue in inferred_issues[:5]:
+                table.add_row(
+                    issue.get("source_file", "N/A"),
+                    str(issue.get("row_number", "N/A")),
+                    ", ".join(issue.get("inferred_fields", [])),
+                    ", ".join(issue.get("missing_fields", []))
+                )
 
-        if len(self.validation_issues) > 10:
-            table.add_row("...", "...", f"... 还有 {len(self.validation_issues) - 10} 条")
+            if len(inferred_issues) > 5:
+                table.add_row("...", "...", f"... 还有 {len(inferred_issues) - 5} 条", "...")
 
-        console.print(table)
-        console.print("[red]建议：请回头补全以上原始记录的缺失字段，以提高检查准确性。[/red]")
+            console.print(table)
+            console.print()
+
+        if fully_missing_issues:
+            console.print(f"[red]【完全缺失】共{len(fully_missing_issues)}条 - 需补原始资料[/red]")
+            table = Table(show_header=True, header_style="bold red")
+            table.add_column("源文件", style="cyan")
+            table.add_column("行号", justify="right")
+            table.add_column("缺失字段", style="red")
+
+            for issue in fully_missing_issues[:5]:
+                table.add_row(
+                    issue.get("source_file", "N/A"),
+                    str(issue.get("row_number", "N/A")),
+                    ", ".join(issue.get("missing_fields", []))
+                )
+
+            if len(fully_missing_issues) > 5:
+                table.add_row("...", "...", f"... 还有 {len(fully_missing_issues) - 5} 条")
+
+            console.print(table)
+
+        console.print("[yellow]建议：已推算数据可用于初步检查，但建议尽快补全原始资料以提高准确性。[/yellow]")
 
     def _generate_text_report(self) -> str:
         os.makedirs(self.output_folder, exist_ok=True)
@@ -268,12 +351,48 @@ class ReportGenerator:
             lines.append(f"重点关注：同一构件涉及多个问题（共{len(multi_issue)}个构件）")
             lines.append("=" * 80)
             lines.append("")
-            lines.append(f"{'构件编号':<16} {'问题数':<6} {'问题类型'}")
-            lines.append("-" * 60)
-            for elem, issues in sorted(multi_issue.items(), key=lambda x: len(x[1]), reverse=True):
+            lines.append(f"{'构件编号':<16} {'问题数':<6} {'高风险':<6} {'问题类型'}")
+            lines.append("-" * 70)
+            for elem, issues in sorted(multi_issue.items(),
+                                      key=lambda x: (-len([i for i in x[1] if i.risk_level == RiskLevel.HIGH]), -len(x[1]))):
                 issue_types = sorted(set(i.issue_type.value for i in issues))
-                lines.append(f"{elem:<16} {len(issues):<6} {', '.join(issue_types)}")
+                high_count = len([i for i in issues if i.risk_level == RiskLevel.HIGH])
+                lines.append(f"{elem:<16} {len(issues):<6} {high_count:<6} {', '.join(issue_types)}")
             lines.append("")
+
+            lines.append("=" * 80)
+            lines.append("构件复核清单（详细）")
+            lines.append("=" * 80)
+            lines.append("说明：按构件编号整理，工程师可按构件逐一处理")
+            lines.append("")
+
+            sorted_elements = sorted(multi_issue.items(),
+                                    key=lambda x: (
+                                        -len([i for i in x[1] if i.risk_level == RiskLevel.HIGH]),
+                                        -len(x[1]),
+                                        x[0]
+                                    ))
+
+            for idx, (elem, issues) in enumerate(sorted_elements, 1):
+                issues.sort(key=lambda x: (x.risk_level.value, x.issue_type.value))
+
+                lines.append(f"[{idx}] 构件: {elem}")
+                lines.append(f"     楼层: {issues[0].floor} | 轴网: {issues[0].grid_axis} | 共{len(issues)}个问题")
+                lines.append("  " + "-" * 60)
+
+                for j, issue in enumerate(issues, 1):
+                    risk = issue.risk_level.value
+                    cross_tag = " 【跨专业】" if issue.is_cross_system else ""
+                    related_elems = [e for e in issue.involved_elements if e != elem]
+
+                    lines.append(f"  {j}. [{risk}] {issue.issue_type.value}{cross_tag}")
+                    lines.append(f"     问题: {issue.description}")
+                    if related_elems:
+                        lines.append(f"     关联构件: {', '.join(related_elems)}")
+                    if issue.suggestion:
+                        lines.append(f"     建议: {issue.suggestion}")
+
+                lines.append("")
 
         grouped = self._group_by_floor_grid_system()
         system_order = ["暖通_风管", "电气_桥架", "给排水_水管", "消防_喷淋", "消防_消火栓"]
@@ -281,6 +400,8 @@ class ReportGenerator:
         lines.append("=" * 80)
         lines.append("详细问题清单（按楼层、轴网、专业排列）")
         lines.append("=" * 80)
+        lines.append("说明：跨专业问题会在相关专业下各出现一次，方便各专业分别复核")
+        lines.append("")
 
         for floor in sorted(grouped.keys()):
             lines.append("")
@@ -298,20 +419,23 @@ class ReportGenerator:
                 )
 
                 for system_display in systems_in_grid:
-                    lines.append("")
-                    lines.append(f"    【专业】{system_display}")
-                    lines.append("    " + "-" * 45)
-
                     issues = grouped[floor][grid][system_display]
                     issues.sort(key=lambda x: (x.risk_level.value, x.issue_type.value))
+                    cross_count = len([i for i in issues if i.is_cross_system])
+                    cross_info = f" (含{cross_count}项跨专业)" if cross_count > 0 else ""
+
+                    lines.append("")
+                    lines.append(f"    【专业】{system_display}{cross_info}")
+                    lines.append("    " + "-" * 45)
 
                     for iss in issues:
                         risk = iss.risk_level.value
                         elements = ", ".join(iss.involved_elements)
                         is_stuck = iss.details.get('is_stuck', False)
                         stuck_marker = " [贴紧!]" if is_stuck else ""
+                        cross_marker = " [跨专业]" if iss.is_cross_system else ""
 
-                        lines.append(f"    [{risk}] {iss.issue_type.value}{stuck_marker}")
+                        lines.append(f"    [{risk}] {iss.issue_type.value}{stuck_marker}{cross_marker}")
                         lines.append(f"      构件编号: {elements}")
                         lines.append(f"      问题描述: {iss.description}")
                         if iss.suggestion:
@@ -319,18 +443,41 @@ class ReportGenerator:
                         lines.append("")
 
         if self.validation_issues:
+            inferred_issues = [i for i in self.validation_issues if i.get('inferred_fields')]
+            fully_missing_issues = [i for i in self.validation_issues if not i.get('inferred_fields')]
+
             lines.append("=" * 80)
             lines.append(f"原始数据缺失提醒（共{len(self.validation_issues)}条）")
             lines.append("=" * 80)
             lines.append("")
-            lines.append(f"{'源文件':<20} {'行号':<6} {'缺失字段'}")
-            lines.append("-" * 60)
-            for issue in self.validation_issues:
-                lines.append(f"{issue.get('source_file', 'N/A'):<20} "
-                           f"{issue.get('row_number', 'N/A'):<6} "
-                           f"{', '.join(issue.get('missing_fields', []))}")
-            lines.append("")
-            lines.append("建议：请回头补全以上原始记录的缺失字段，以提高检查准确性。")
+
+            if inferred_issues:
+                lines.append(f"【已推算补全】共{len(inferred_issues)}条 - 数据可用，建议复核")
+                lines.append("-" * 60)
+                lines.append(f"{'源文件':<20} {'行号':<6} {'推算字段':<18} {'推算依据'}")
+                lines.append("-" * 60)
+                for issue in inferred_issues[:10]:
+                    lines.append(f"{issue.get('source_file', 'N/A'):<20} "
+                               f"{issue.get('row_number', 'N/A'):<6} "
+                               f"{', '.join(issue.get('inferred_fields', [])):<18} "
+                               f"根据坐标/尺寸推算")
+                if len(inferred_issues) > 10:
+                    lines.append(f"... 还有 {len(inferred_issues) - 10} 条")
+                lines.append("")
+
+            if fully_missing_issues:
+                lines.append(f"【完全缺失】共{len(fully_missing_issues)}条 - 需补原始资料")
+                lines.append("-" * 60)
+                lines.append(f"{'源文件':<20} {'行号':<6} {'缺失字段'}")
+                lines.append("-" * 60)
+                for issue in fully_missing_issues[:10]:
+                    lines.append(f"{issue.get('source_file', 'N/A'):<20} "
+                               f"{issue.get('row_number', 'N/A'):<6} "
+                               f"{', '.join(issue.get('missing_fields', []))}")
+                if len(fully_missing_issues) > 10:
+                    lines.append(f"... 还有 {len(fully_missing_issues) - 10} 条")
+                lines.append("")
+                lines.append("建议：请回头补全以上完全缺失记录的关键字段，以提高检查准确性。")
             lines.append("")
 
         lines.append("=" * 80)
@@ -439,16 +586,37 @@ class ReportGenerator:
                     lines.append("")
 
         if self.validation_issues:
+            inferred_issues = [i for i in self.validation_issues if i.get('inferred_fields')]
+            fully_missing_issues = [i for i in self.validation_issues if not i.get('inferred_fields')]
+
             lines.append("## ⚠️ 原始数据缺失提醒")
             lines.append("")
-            lines.append(f"共 {len(self.validation_issues)} 条记录存在字段缺失，建议回头补全原始资料：")
+            lines.append(f"共 {len(self.validation_issues)} 条记录存在字段问题，分为两类：")
             lines.append("")
-            lines.append("| 源文件 | 行号 | 缺失字段 |")
-            lines.append("|-------|------|---------|")
-            for issue in self.validation_issues:
-                lines.append(f"| {issue.get('source_file', 'N/A')} | {issue.get('row_number', 'N/A')} | {', '.join(issue.get('missing_fields', []))} |")
-            lines.append("")
-            lines.append("> **建议**: 请补全以上原始记录的缺失字段，以提高检查准确性。")
+
+            if inferred_issues:
+                lines.append(f"### 🟦 已推算补全（{len(inferred_issues)}条）")
+                lines.append("")
+                lines.append("> 数据已根据坐标或尺寸推算补齐，可用于初步检查，建议复核。")
+                lines.append("")
+                lines.append("| 源文件 | 行号 | 推算字段 | 原缺失字段 |")
+                lines.append("|-------|------|---------|-----------|")
+                for issue in inferred_issues:
+                    lines.append(f"| {issue.get('source_file', 'N/A')} | {issue.get('row_number', 'N/A')} | {', '.join(issue.get('inferred_fields', []))} | {', '.join(issue.get('missing_fields', []))} |")
+                lines.append("")
+
+            if fully_missing_issues:
+                lines.append(f"### 🟥 完全缺失（{len(fully_missing_issues)}条）")
+                lines.append("")
+                lines.append("> 缺少关键字段且无法推算，需补全原始资料后再检查。")
+                lines.append("")
+                lines.append("| 源文件 | 行号 | 缺失字段 |")
+                lines.append("|-------|------|---------|")
+                for issue in fully_missing_issues:
+                    lines.append(f"| {issue.get('source_file', 'N/A')} | {issue.get('row_number', 'N/A')} | {', '.join(issue.get('missing_fields', []))} |")
+                lines.append("")
+
+            lines.append("> **建议**: 已推算数据可用于初步检查，但建议尽快补全原始资料以提高检查准确性。")
             lines.append("")
 
         lines.append("---")

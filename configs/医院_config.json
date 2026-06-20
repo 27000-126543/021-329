@@ -1,0 +1,14 @@
+{
+  "project_type": "医院",
+  "min_clear_height": 2.4,
+  "min_pipe_spacing": 0.2,
+  "elevation_conflict_tolerance": 0.03,
+  "access_panel_clearance": 0.6,
+  "area_classifications": {
+    "门诊大厅": 2.8,
+    "病房": 2.6,
+    "手术室": 3.0,
+    "走廊": 2.4,
+    "机房": 2.0
+  }
+}

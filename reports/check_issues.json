@@ -19,6 +19,7 @@
         "暖通_风管",
         "消防_喷淋"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整HVAC-001或FIRE-001的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -48,6 +49,7 @@
         "暖通_风管",
         "电气_桥架"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整HVAC-001或ELEC-001的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -77,6 +79,7 @@
         "暖通_风管",
         "电气_桥架"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整HVAC-001或ELEC-002的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -106,6 +109,7 @@
         "暖通_风管",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整HVAC-001或PLUM-001的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -135,6 +139,7 @@
         "暖通_风管",
         "电气_桥架"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整HVAC-002或ELEC-001的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -164,6 +169,7 @@
         "暖通_风管",
         "电气_桥架"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整HVAC-002或ELEC-002的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -193,6 +199,7 @@
         "暖通_风管",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整HVAC-002或PLUM-001的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -222,6 +229,7 @@
         "消防_喷淋",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整FIRE-001或PLUM-001的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -251,6 +259,7 @@
         "电气_桥架",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整ELEC-001或PLUM-001的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -280,6 +289,7 @@
         "电气_桥架",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整ELEC-002或PLUM-001的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -309,6 +319,7 @@
         "消防_喷淋",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整FIRE-002或PLUM-002的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -338,6 +349,7 @@
         "消防_喷淋",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整FIRE-002或PLUM-003的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -367,6 +379,7 @@
         "电气_桥架",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整ELEC-003或PLUM-002的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -396,6 +409,7 @@
         "电气_桥架",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整ELEC-003或PLUM-003的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -425,6 +439,7 @@
         "暖通_风管",
         "电气_桥架"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整HVAC-005或ELEC-004的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -454,6 +469,7 @@
         "电气_桥架",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整ELEC-004或PLUM-004的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -483,6 +499,7 @@
         "消防_喷淋",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议调整FIRE-004或PLUM-005的标高，错开至少0.15m",
       "details": {
         "pipe1": {
@@ -510,6 +527,7 @@
       "systems": [
         "暖通_风管"
       ],
+      "is_cross_system": false,
       "suggestion": "建议将HVAC-005抬高至少0.65m，或调整路由",
       "details": {
         "system": "暖通_风管",
@@ -531,6 +549,7 @@
       "systems": [
         "暖通_风管"
       ],
+      "is_cross_system": false,
       "suggestion": "建议将HVAC-006抬高至少0.35m，或调整路由",
       "details": {
         "system": "暖通_风管",
@@ -552,6 +571,7 @@
       "systems": [
         "消防_喷淋"
       ],
+      "is_cross_system": false,
       "suggestion": "建议将STICK-005抬高至少0.15m，或调整路由",
       "details": {
         "system": "消防_喷淋",
@@ -573,6 +593,7 @@
       "systems": [
         "消防_喷淋"
       ],
+      "is_cross_system": false,
       "suggestion": "建议将STICK-006抬高至少0.15m，或调整路由",
       "details": {
         "system": "消防_喷淋",
@@ -594,6 +615,7 @@
       "systems": [
         "消防_喷淋"
       ],
+      "is_cross_system": false,
       "suggestion": "建议将FIRE-002抬高至少0.15m，或调整路由",
       "details": {
         "system": "消防_喷淋",
@@ -615,6 +637,7 @@
       "systems": [
         "电气_桥架"
       ],
+      "is_cross_system": false,
       "suggestion": "建议将ELEC-004抬高至少0.15m，或调整路由",
       "details": {
         "system": "电气_桥架",
@@ -636,6 +659,7 @@
       "systems": [
         "给排水_水管"
       ],
+      "is_cross_system": false,
       "suggestion": "建议将PLUM-002抬高至少0.17m，或调整路由",
       "details": {
         "system": "给排水_水管",
@@ -657,6 +681,7 @@
       "systems": [
         "给排水_水管"
       ],
+      "is_cross_system": false,
       "suggestion": "建议将PLUM-003抬高至少0.15m，或调整路由",
       "details": {
         "system": "给排水_水管",
@@ -680,6 +705,7 @@
         "暖通_风管",
         "暖通_风管"
       ],
+      "is_cross_system": false,
       "suggestion": "建议将HVAC-002抬高或平移，保证检修口上方至少0.50m的操作空间",
       "details": {
         "access_pipe": {
@@ -708,6 +734,7 @@
         "暖通_风管",
         "消防_喷淋"
       ],
+      "is_cross_system": true,
       "suggestion": "建议将FIRE-001抬高或平移，保证检修口上方至少0.50m的操作空间",
       "details": {
         "access_pipe": {
@@ -736,6 +763,7 @@
         "暖通_风管",
         "电气_桥架"
       ],
+      "is_cross_system": true,
       "suggestion": "建议将ELEC-001抬高或平移，保证检修口上方至少0.50m的操作空间",
       "details": {
         "access_pipe": {
@@ -764,6 +792,7 @@
         "暖通_风管",
         "电气_桥架"
       ],
+      "is_cross_system": true,
       "suggestion": "建议将ELEC-002抬高或平移，保证检修口上方至少0.50m的操作空间",
       "details": {
         "access_pipe": {
@@ -792,6 +821,7 @@
         "暖通_风管",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议将PLUM-001抬高或平移，保证检修口上方至少0.50m的操作空间",
       "details": {
         "access_pipe": {
@@ -820,6 +850,7 @@
         "暖通_风管",
         "暖通_风管"
       ],
+      "is_cross_system": false,
       "suggestion": "建议将HVAC-004抬高或平移，保证检修口上方至少0.50m的操作空间",
       "details": {
         "access_pipe": {
@@ -848,6 +879,7 @@
         "暖通_风管",
         "消防_喷淋"
       ],
+      "is_cross_system": true,
       "suggestion": "建议将FIRE-003抬高或平移，保证检修口上方至少0.50m的操作空间",
       "details": {
         "access_pipe": {
@@ -876,6 +908,7 @@
         "暖通_风管",
         "电气_桥架"
       ],
+      "is_cross_system": true,
       "suggestion": "建议将ELEC-004抬高或平移，保证检修口上方至少0.50m的操作空间",
       "details": {
         "access_pipe": {
@@ -904,6 +937,7 @@
         "暖通_风管",
         "给排水_水管"
       ],
+      "is_cross_system": true,
       "suggestion": "建议将PLUM-004抬高或平移，保证检修口上方至少0.50m的操作空间",
       "details": {
         "access_pipe": {
@@ -932,6 +966,7 @@
         "暖通_风管",
         "暖通_风管"
       ],
+      "is_cross_system": false,
       "suggestion": "紧急：HVAC-001与HVAC-002完全贴在一起，必须立即调整标高或路由",
       "details": {
         "system": "暖通_风管",
@@ -959,6 +994,7 @@
         "电气_桥架",
         "电气_桥架"
       ],
+      "is_cross_system": false,
       "suggestion": "紧急：ELEC-001与ELEC-002完全贴在一起，必须立即调整标高或路由",
       "details": {
         "system": "电气_桥架",
@@ -986,6 +1022,7 @@
         "暖通_风管",
         "暖通_风管"
       ],
+      "is_cross_system": false,
       "suggestion": "紧急：HVAC-003与HVAC-004完全贴在一起，必须立即调整标高或路由",
       "details": {
         "system": "暖通_风管",
@@ -1013,6 +1050,7 @@
         "给排水_水管",
         "给排水_水管"
       ],
+      "is_cross_system": false,
       "suggestion": "紧急：PLUM-002与PLUM-003完全贴在一起，必须立即调整标高或路由",
       "details": {
         "system": "给排水_水管",
@@ -1040,6 +1078,7 @@
         "暖通_风管",
         "暖通_风管"
       ],
+      "is_cross_system": false,
       "suggestion": "紧急：STICK-001与STICK-002完全贴在一起，必须立即调整标高或路由",
       "details": {
         "system": "暖通_风管",
@@ -1067,6 +1106,7 @@
         "电气_桥架",
         "电气_桥架"
       ],
+      "is_cross_system": false,
       "suggestion": "紧急：STICK-003与STICK-004完全贴在一起，必须立即调整标高或路由",
       "details": {
         "system": "电气_桥架",
@@ -1094,6 +1134,7 @@
         "消防_喷淋",
         "消防_喷淋"
       ],
+      "is_cross_system": false,
       "suggestion": "紧急：STICK-005与STICK-006完全贴在一起，必须立即调整标高或路由",
       "details": {
         "system": "消防_喷淋",

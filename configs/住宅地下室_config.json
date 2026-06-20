@@ -1,0 +1,13 @@
+{
+  "project_type": "住宅地下室",
+  "min_clear_height": 2.0,
+  "min_pipe_spacing": 0.1,
+  "elevation_conflict_tolerance": 0.05,
+  "access_panel_clearance": 0.5,
+  "area_classifications": {
+    "车库": 2.0,
+    "人防区": 2.2,
+    "机房": 1.9,
+    "走廊": 2.1
+  }
+}

@@ -4,7 +4,7 @@ import pandas as pd
 from typing import List, Dict, Tuple
 from rich.console import Console
 from rich.table import Table
-from .models import PipeSegment, PipeSystem, ProjectType, ValidationIssue
+from .models import PipeSegment, PipeSystem, ProjectType, ValidationIssue, ValidationSeverity
 from .utils import parse_pipe_system, parse_float, parse_point, save_json
 from .config import DEFAULT_DATA_FOLDER, DEFAULT_OUTPUT_FOLDER
 
@@ -66,12 +66,11 @@ class PipeDataReader:
         for row_idx, row in df.iterrows():
             self.total_rows += 1
             try:
-                validation_result = self._validate_row(row, filename, row_idx + 2)
-                if validation_result:
-                    self.validation_issues.append(validation_result)
-
                 pipe = self._parse_row(row)
                 if pipe:
+                    validation_result = self._validate_row(row, filename, row_idx + 2, pipe.inferred_fields)
+                    if validation_result:
+                        self.validation_issues.append(validation_result)
                     pipes.append(pipe)
                     self.valid_rows += 1
             except Exception:
@@ -79,7 +78,7 @@ class PipeDataReader:
 
         return pipes
 
-    def _validate_row(self, row: pd.Series, filename: str, row_number: int) -> ValidationIssue:
+    def _validate_row(self, row: pd.Series, filename: str, row_number: int, inferred_fields: List[str]) -> ValidationIssue:
         def get_col(*cols):
             for col in cols:
                 if col in row.index and pd.notna(row[col]) and str(row[col]).strip() != "":
@@ -100,24 +99,44 @@ class PipeDataReader:
                 'top_elevation': '顶标高',
             }
             missing_display = [field_display[f] for f in missing_fields]
+            inferred_display = [field_display.get(f, f) for f in inferred_fields
+                              if field_display.get(f, f) in missing_display]
+
             row_data = {col: str(row[col]) if pd.notna(row[col]) else "" for col in row.index}
+
+            if inferred_display:
+                severity = ValidationSeverity.INFO
+            else:
+                severity = ValidationSeverity.WARNING
+
             return ValidationIssue(
                 row_number=row_number,
                 source_file=filename,
                 missing_fields=missing_display,
+                inferred_fields=inferred_display,
                 row_data=row_data,
-                severity="warning"
+                severity=severity,
             )
         return None
 
     def _parse_row(self, row: pd.Series) -> PipeSegment:
         def get_col(*cols):
             for col in cols:
-                if col in row.index and pd.notna(row[col]):
+                if col in row.index and pd.notna(row[col]) and str(row[col]).strip() != "":
                     return row[col]
             return None
 
-        element_id = str(get_col('构件编号', 'ElementID', 'ID', '元素ID') or "UNKNOWN")
+        def has_col(*cols):
+            for col in cols:
+                if col in row.index and pd.notna(row[col]) and str(row[col]).strip() != "":
+                    return True
+            return False
+
+        inferred_fields = []
+
+        element_id_raw = get_col('构件编号', 'ElementID', 'ID', '元素ID')
+        element_id = str(element_id_raw or "UNKNOWN")
+
         system_str = str(get_col('系统', '专业', 'System', '管道类型', '管线类型') or "")
         floor = str(get_col('楼层', 'Floor', '层') or "未知楼层")
         grid_axis = str(get_col('轴网', 'GridAxis', '轴线') or "未知轴网")
@@ -144,23 +163,32 @@ class PipeDataReader:
         if diameter == 0:
             diameter = None
 
+        has_bottom_raw = has_col('底标高', 'BottomElevation', '底部标高', '管底标高')
+        has_top_raw = has_col('顶标高', 'TopElevation', '顶部标高', '管顶标高')
+
         bottom_elevation = parse_float(get_col('底标高', 'BottomElevation', '底部标高', '管底标高'))
         top_elevation = parse_float(get_col('顶标高', 'TopElevation', '顶部标高', '管顶标高'))
 
-        if bottom_elevation == 0 and start_point[2] != 0:
+        if not has_bottom_raw and start_point[2] != 0:
             bottom_elevation = start_point[2]
-        if top_elevation == 0 and end_point[2] != 0 and height != 0:
-            top_elevation = bottom_elevation + height
-        if top_elevation == 0 and bottom_elevation != 0:
-            if height != 0:
+            inferred_fields.append('bottom_elevation')
+
+        if not has_top_raw:
+            if end_point[2] != 0 and height != 0:
                 top_elevation = bottom_elevation + height
-            elif diameter:
-                top_elevation = bottom_elevation + diameter
+                inferred_fields.append('top_elevation')
+            elif bottom_elevation != 0:
+                if height != 0:
+                    top_elevation = bottom_elevation + height
+                    inferred_fields.append('top_elevation')
+                elif diameter:
+                    top_elevation = bottom_elevation + diameter
+                    inferred_fields.append('top_elevation')
 
         has_access_panel = str(get_col('有检修口', '检修口', 'AccessPanel', 'HasAccess')).lower() in ['true', '1', '是', 'y', 'yes']
         remarks = str(get_col('备注', 'Remarks', '说明') or "")
 
-        return PipeSegment(
+        pipe = PipeSegment(
             element_id=element_id,
             system=parse_pipe_system(system_str),
             floor=floor,
@@ -174,7 +202,9 @@ class PipeDataReader:
             top_elevation=top_elevation,
             has_access_panel=has_access_panel,
             remarks=remarks,
+            inferred_fields=inferred_fields,
         )
+        return pipe
 
     def save_read_data(self, project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER) -> Tuple[str, str, str]:
         if not self.pipes:
@@ -211,8 +241,9 @@ class PipeDataReader:
                     "row_number": v.row_number,
                     "source_file": v.source_file,
                     "missing_fields": v.missing_fields,
+                    "inferred_fields": v.inferred_fields,
                     "row_data": v.row_data,
-                    "severity": v.severity,
+                    "severity": v.severity.value if hasattr(v.severity, 'value') else v.severity,
                 }
                 for v in self.validation_issues
             ]
@@ -265,33 +296,68 @@ class PipeDataReader:
             console.print("\n[green]✓ 所有记录字段完整，无数据缺失[/green]")
             return
 
-        console.print(f"\n[yellow]⚠️  数据校验结果：发现 {len(self.validation_issues)} 条记录存在字段缺失[/yellow]")
-        console.print(f"   总行数: {self.total_rows}, 有效行数: {self.valid_rows}, 需补全行数: {len(self.validation_issues)}")
+        inferred_issues = [i for i in self.validation_issues if i.is_inferred]
+        fully_missing_issues = [i for i in self.validation_issues if i.is_fully_missing]
 
-        table = Table(title="需补全数据记录", show_lines=True)
-        table.add_column("序号", style="dim", width=6)
-        table.add_column("源文件", style="cyan", width=16)
-        table.add_column("行号", justify="right", width=6)
-        table.add_column("缺失字段", style="red", width=20)
-        table.add_column("原始记录关键字段")
+        console.print(f"\n[yellow]⚠️  数据校验结果：发现 {len(self.validation_issues)} 条记录存在字段问题[/yellow]")
+        console.print(f"   总行数: {self.total_rows}, 有效行数: {self.valid_rows}")
+        console.print(f"   已推算补全: {len(inferred_issues)} 条（可用，但建议复核）")
+        console.print(f"   完全缺失: {len(fully_missing_issues)} 条（需补原始资料）")
 
-        for idx, issue in enumerate(self.validation_issues[:10], 1):
-            element_id = issue.row_data.get('构件编号', issue.row_data.get('ElementID', 'N/A'))
-            system = issue.row_data.get('系统', issue.row_data.get('System', 'N/A'))
-            key_fields = f"编号:{element_id}, 系统:{system}"
-            table.add_row(
-                str(idx),
-                issue.source_file,
-                str(issue.row_number),
-                ", ".join(issue.missing_fields),
-                key_fields
-            )
+        if inferred_issues:
+            console.print()
+            table = Table(title="已推算补全的记录", show_lines=True, header_style="blue")
+            table.add_column("序号", style="dim", width=6)
+            table.add_column("源文件", style="cyan", width=16)
+            table.add_column("行号", justify="right", width=6)
+            table.add_column("推算字段", style="green", width=20)
+            table.add_column("推算依据")
 
-        if len(self.validation_issues) > 10:
-            table.add_row("...", "...", "...", f"... 还有 {len(self.validation_issues) - 10} 条", "...")
+            for idx, issue in enumerate(inferred_issues[:5], 1):
+                element_id = issue.row_data.get('构件编号', issue.row_data.get('ElementID', 'N/A'))
+                system = issue.row_data.get('系统', issue.row_data.get('System', 'N/A'))
+                inferred_str = ", ".join(issue.inferred_fields)
+                basis = "根据坐标/尺寸推算"
+                table.add_row(
+                    str(idx),
+                    issue.source_file,
+                    str(issue.row_number),
+                    inferred_str,
+                    basis
+                )
 
-        console.print(table)
-        console.print("[yellow]提示：以上记录已继续读取，但数据不完整，建议回头补全原始资料。[/yellow]")
+            if len(inferred_issues) > 5:
+                table.add_row("...", "...", "...", f"... 还有 {len(inferred_issues) - 5} 条", "...")
+
+            console.print(table)
+            console.print("[blue]提示：以上记录已通过坐标或尺寸推算补齐，数据可用但建议复核。[/blue]")
+
+        if fully_missing_issues:
+            console.print()
+            table = Table(title="完全缺失需补全的记录", show_lines=True, header_style="red")
+            table.add_column("序号", style="dim", width=6)
+            table.add_column("源文件", style="cyan", width=16)
+            table.add_column("行号", justify="right", width=6)
+            table.add_column("缺失字段", style="red", width=20)
+            table.add_column("原始记录关键字段")
+
+            for idx, issue in enumerate(fully_missing_issues[:5], 1):
+                element_id = issue.row_data.get('构件编号', issue.row_data.get('ElementID', 'N/A'))
+                system = issue.row_data.get('系统', issue.row_data.get('System', 'N/A'))
+                key_fields = f"编号:{element_id}, 系统:{system}"
+                table.add_row(
+                    str(idx),
+                    issue.source_file,
+                    str(issue.row_number),
+                    ", ".join(issue.missing_fields),
+                    key_fields
+                )
+
+            if len(fully_missing_issues) > 5:
+                table.add_row("...", "...", "...", f"... 还有 {len(fully_missing_issues) - 5} 条", "...")
+
+            console.print(table)
+            console.print("[red]提示：以上记录缺少关键字段，建议回头补全原始资料后再检查。[/red]")
 
 
 def read_pipe_list(data_folder: str, project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER) -> List[PipeSegment]:

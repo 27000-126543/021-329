@@ -250,8 +250,8 @@
       "diameter": null,
       "bottom_elevation": 3.0,
       "top_elevation": 3.6,
-      "has_access_panel": false,
-      "remarks": ""
+      "has_access_panel": true,
+      "remarks": "大堂"
     },
     {
       "element_id": "STICK-001",

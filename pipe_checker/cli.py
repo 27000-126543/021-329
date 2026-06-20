@@ -9,6 +9,7 @@ from .reader import read_pipe_list
 from .checker import run_checks
 from .reporter import generate_report
 from .exporter import export_summary
+from .rule_config import show_config_command, create_config_command, list_configs_command
 
 console = Console()
 
@@ -50,7 +51,9 @@ def read(folder, project_type, output):
               help='项目类型（商业综合体、医院、住宅地下室）')
 @click.option('--output', '-o', default=DEFAULT_OUTPUT_FOLDER,
               help=f'输出文件夹路径，默认: {DEFAULT_OUTPUT_FOLDER}')
-def check(project_type, output):
+@click.option('--config-file', '-c', default=None,
+              help='自定义规则配置文件路径（可选，使用自定义阈值）')
+def check(project_type, output, config_file):
     """按预设规则检查管线排布问题"""
     console.print(Panel(
         Text("🔍 规则检查", style="bold magenta", justify="center"),
@@ -59,7 +62,7 @@ def check(project_type, output):
 
     try:
         pt = ProjectType(project_type)
-        run_checks(pt, output)
+        run_checks(pt, output, config_file)
     except Exception as e:
         console.print(f"[red]✗ 检查失败: {str(e)}[/red]")
         raise SystemExit(1)
@@ -113,10 +116,12 @@ def export(format, output, filename):
               help='项目类型（商业综合体、医院、住宅地下室）')
 @click.option('--output', '-o', default=DEFAULT_OUTPUT_FOLDER,
               help=f'输出文件夹路径，默认: {DEFAULT_OUTPUT_FOLDER}')
+@click.option('--config-file', '-c', default=None,
+              help='自定义规则配置文件路径（可选）')
 @click.option('--export-format', '-e', default=None,
               type=click.Choice(['excel', 'csv'], case_sensitive=False),
               help='完成后自动导出汇总表（可选）')
-def run(folder, project_type, output, export_format):
+def run(folder, project_type, output, config_file, export_format):
     """一键执行完整检查流程"""
     console.print(Panel(
         Text("⚡ 一键管综检查", style="bold yellow", justify="center"),
@@ -130,7 +135,7 @@ def run(folder, project_type, output, export_format):
         read_pipe_list(folder, pt, output)
 
         console.print("\n[bold]第二步: 执行规则检查[/bold]")
-        run_checks(pt, output)
+        run_checks(pt, output, config_file)
 
         console.print("\n[bold]第三步: 生成检查报告[/bold]")
         generate_report(output)
@@ -144,6 +149,57 @@ def run(folder, project_type, output, export_format):
     except Exception as e:
         console.print(f"[red]✗ 检查失败: {str(e)}[/red]")
         raise SystemExit(1)
+
+
+@main.group(help="规则配置管理")
+def config():
+    """管理检查规则配置"""
+    pass
+
+
+@config.command(name="list", help="列出所有可用配置")
+def config_list():
+    """列出所有可用的规则配置"""
+    list_configs_command()
+
+
+@config.command(name="show", help="显示指定项目类型的配置详情")
+@click.option('--project-type', '-t',
+              type=click.Choice([e.value for e in ProjectType]),
+              prompt='请选择项目类型',
+              help='项目类型（商业综合体、医院、住宅地下室）')
+@click.option('--config-file', '-c', default=None,
+              help='自定义配置文件路径（可选）')
+def config_show(project_type, config_file):
+    """显示指定项目类型的配置详情"""
+    show_config_command(project_type, config_file)
+
+
+@config.command(name="create", help="创建自定义规则配置文件")
+@click.option('--project-type', '-t',
+              type=click.Choice([e.value for e in ProjectType]),
+              prompt='请选择项目类型',
+              help='项目类型（商业综合体、医院、住宅地下室）')
+@click.option('--output', '-o', default=None,
+              help='输出文件名（可选，默认保存在 configs/ 目录）')
+@click.option('--min-height', type=float, default=None,
+              help='最小净高要求（米）')
+@click.option('--min-spacing', type=float, default=None,
+              help='最小管线间距（米）')
+@click.option('--tolerance', type=float, default=None,
+              help='标高冲突容差（米）')
+@click.option('--access-clearance', type=float, default=None,
+              help='检修口净距要求（米）')
+def config_create(project_type, output, min_height, min_spacing, tolerance, access_clearance):
+    """创建自定义规则配置文件"""
+    create_config_command(
+        project_type=project_type,
+        output=output,
+        min_height=min_height,
+        min_spacing=min_spacing,
+        tolerance=tolerance,
+        access_clearance=access_clearance,
+    )
 
 
 if __name__ == "__main__":

@@ -55,6 +55,7 @@ class ResultExporter:
                 description=i["description"],
                 involved_elements=i["involved_elements"],
                 systems=systems,
+                is_cross_system=i.get("is_cross_system", False),
                 suggestion=i.get("suggestion", ""),
                 details=i.get("details", {}),
             )
@@ -77,7 +78,7 @@ class ResultExporter:
         console.print(f"[green]✓ CSV汇总表已导出: {filepath}[/green]")
         return filepath
 
-    def export_to_excel(self, filename: str = None) -> str:
+    def export_to_excel(self, filename: str = None, per_sheet: bool = True) -> str:
         if not self.issues:
             self.load_data()
 
@@ -101,11 +102,80 @@ class ResultExporter:
             df_by_system = self._build_system_summary_dataframe()
             df_by_system.to_excel(writer, sheet_name='各专业问题统计', index=False)
 
+            if per_sheet:
+                system_sheets = self._build_per_system_dataframes()
+                for system_name, df in system_sheets.items():
+                    safe_sheet_name = self._safe_sheet_name(system_name)
+                    df.to_excel(writer, sheet_name=f'分专业-{safe_sheet_name}', index=False)
+
             self._adjust_column_widths(writer)
 
+        sheet_list = ["检查问题汇总"]
+        if self.validation_issues:
+            sheet_list.append("数据缺失提醒")
+        sheet_list.extend(["统计概览", "各专业问题统计"])
+        if per_sheet:
+            sheet_count = len(self._get_all_systems())
+            sheet_list.append(f"分专业表×{sheet_count}")
+
         console.print(f"[green]✓ Excel汇总表已导出: {filepath}[/green]")
-        console.print(f"  包含工作表: 检查问题汇总{'、数据缺失提醒' if self.validation_issues else ''}、统计概览、各专业问题统计")
+        console.print(f"  包含工作表: {'、'.join(sheet_list)}")
+        console.print(f"  [dim]注：跨专业问题会同时出现在相关专业的分表中，方便分别发给各专业负责人[/dim]")
         return filepath
+
+    def _safe_sheet_name(self, name: str) -> str:
+        invalid_chars = ['\\', '/', '*', '[', ']', ':', '?']
+        for ch in invalid_chars:
+            name = name.replace(ch, '_')
+        if len(name) > 25:
+            name = name[:25]
+        return name
+
+    def _get_all_systems(self) -> List[str]:
+        systems = set()
+        for issue in self.issues:
+            for sys in issue.unique_systems:
+                systems.add(sys.value)
+        return sorted(systems)
+
+    def _build_per_system_dataframes(self) -> Dict[str, pd.DataFrame]:
+        system_issues = defaultdict(list)
+
+        for issue in self.issues:
+            for sys in issue.unique_systems:
+                system_issues[sys.value].append(issue)
+
+        result = {}
+        risk_order = {"高风险": 1, "中风险": 2, "低风险": 3}
+
+        for system_name, issues in system_issues.items():
+            issues_sorted = sorted(
+                issues,
+                key=lambda x: (risk_order.get(x.risk_level.value, 99), x.floor, x.grid_axis)
+            )
+
+            data = []
+            for idx, issue in enumerate(issues_sorted, 1):
+                is_cross = issue.is_cross_system
+                related_systems = "、".join([s.value for s in issue.unique_systems if s.value != system_name])
+
+                row = {
+                    '序号': idx,
+                    '楼层': issue.floor,
+                    '轴网': issue.grid_axis,
+                    '问题类型': issue.issue_type.value,
+                    '风险等级': issue.risk_level.value,
+                    '是否跨专业': '是' if is_cross else '否',
+                    '关联专业': related_systems if is_cross else '-',
+                    '构件编号': ", ".join(issue.involved_elements),
+                    '问题描述': issue.description,
+                    '处理建议': issue.suggestion,
+                }
+                data.append(row)
+
+            result[system_name] = pd.DataFrame(data)
+
+        return result
 
     def _build_summary_dataframe(self) -> pd.DataFrame:
         data = []
@@ -140,14 +210,25 @@ class ResultExporter:
     def _build_validation_dataframe(self) -> pd.DataFrame:
         data = []
         for idx, issue in enumerate(self.validation_issues, 1):
+            inferred_fields = issue.get('inferred_fields', [])
+            is_inferred = len(inferred_fields) > 0
+
+            if is_inferred:
+                status = '已推算补全'
+                detail = f"推算: {', '.join(inferred_fields)}"
+            else:
+                status = '完全缺失'
+                detail = '需补原始资料'
+
             row = {
                 '序号': idx,
                 '源文件': issue.get('source_file', 'N/A'),
                 '行号': issue.get('row_number', 'N/A'),
                 '缺失字段': ", ".join(issue.get('missing_fields', [])),
+                '补全状态': status,
+                '说明': detail,
                 '构件编号': issue.get('row_data', {}).get('构件编号', issue.get('row_data', {}).get('ElementID', 'N/A')),
                 '系统': issue.get('row_data', {}).get('系统', issue.get('row_data', {}).get('System', 'N/A')),
-                '补全状态': '待补全',
             }
             data.append(row)
         return pd.DataFrame(data)
@@ -238,12 +319,13 @@ class ResultExporter:
                 worksheet.column_dimensions[column_letter].width = adjusted_width
 
 
-def export_summary(format_type: str = "excel", output_folder: str = DEFAULT_OUTPUT_FOLDER, filename: str = None) -> str:
+def export_summary(format_type: str = "excel", output_folder: str = DEFAULT_OUTPUT_FOLDER,
+                   filename: str = None, per_sheet: bool = True) -> str:
     exporter = ResultExporter(output_folder)
 
     if format_type.lower() == "csv":
         return exporter.export_to_csv(filename)
     elif format_type.lower() in ["excel", "xlsx", "xls"]:
-        return exporter.export_to_excel(filename)
+        return exporter.export_to_excel(filename, per_sheet=per_sheet)
     else:
         raise ValueError(f"不支持的导出格式: {format_type}，请使用 'csv' 或 'excel'")
