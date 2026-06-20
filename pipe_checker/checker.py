@@ -16,10 +16,12 @@ console = Console()
 
 class PipeChecker:
     def __init__(self, project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER,
-                 config_file: str = None, use_default_config: bool = False):
+                 config_file: str = None, use_default_config: bool = False,
+                 scheme_name: str = None):
         self.project_type = project_type
         self.config_file = config_file
         self.use_default_config = use_default_config
+        self.scheme_name = scheme_name
         self.config_info: ConfigInfo = self._load_config_info()
         self.config: ProjectConfig = self.config_info.config
         self.output_folder = output_folder
@@ -28,7 +30,9 @@ class PipeChecker:
 
     def _load_config_info(self) -> ConfigInfo:
         config_manager = RuleConfigManager()
-        return config_manager.get_config_info(self.project_type, self.config_file, self.use_default_config)
+        return config_manager.get_config_info(
+            self.project_type, self.config_file, self.scheme_name, self.use_default_config
+        )
 
     def _load_config(self) -> ProjectConfig:
         return self._load_config_info().config
@@ -390,7 +394,8 @@ class PipeChecker:
 
 
 def run_checks(project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER,
-               config_file: str = None, use_default_config: bool = False) -> List[CheckIssue]:
-    checker = PipeChecker(project_type, output_folder, config_file, use_default_config)
+               config_file: str = None, use_default_config: bool = False,
+               scheme_name: str = None) -> List[CheckIssue]:
+    checker = PipeChecker(project_type, output_folder, config_file, use_default_config, scheme_name)
     issues = checker.run_all_checks()
     return issues

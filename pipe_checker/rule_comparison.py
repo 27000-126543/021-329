@@ -1,6 +1,7 @@
 import os
 from typing import List, Dict, Tuple, Optional
 from collections import defaultdict
+from datetime import datetime
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
@@ -21,12 +22,15 @@ class RuleComparator:
         self.manager = RuleConfigManager()
 
     def compare_configs(self, config_a: Optional[str] = None, use_default_a: bool = False,
-                        config_b: Optional[str] = None, use_default_b: bool = False) -> Dict:
+                        scheme_a: Optional[str] = None,
+                        config_b: Optional[str] = None, use_default_b: bool = False,
+                        scheme_b: Optional[str] = None,
+                        export_markdown: bool = False) -> Dict:
         console.print(f"\n[bold cyan]🔄 规则方案对比[/bold cyan]")
         console.print("-" * 60)
 
-        info_a = self.manager.get_config_info(self.project_type, config_a, use_default_a)
-        info_b = self.manager.get_config_info(self.project_type, config_b, use_default_b)
+        info_a = self.manager.get_config_info(self.project_type, config_a, scheme_a, use_default_a)
+        info_b = self.manager.get_config_info(self.project_type, config_b, scheme_b, use_default_b)
 
         console.print(f"  方案 A: [green]{info_a.source}[/green] ({info_a.source_detail})")
         console.print(f"  方案 B: [yellow]{info_b.source}[/yellow] ({info_b.source_detail})")
@@ -38,8 +42,12 @@ class RuleComparator:
         comparison = self._compare_issues(issues_a, issues_b, info_a, info_b)
         self._print_comparison(comparison)
 
-        comparison_file = self._save_comparison(comparison, info_a, info_b)
-        comparison["file"] = comparison_file
+        comparison_file = self._save_comparison_json(comparison, info_a, info_b)
+        comparison["json_file"] = comparison_file
+
+        if export_markdown:
+            md_file = self._save_comparison_markdown(comparison, info_a, info_b)
+            comparison["markdown_file"] = md_file
 
         return comparison
 
@@ -89,6 +97,10 @@ class RuleComparator:
                     "to": ib.risk_level.value,
                 })
 
+        only_a_by_element = self._group_by_element([a_map[k] for k in sorted(only_a)])
+        only_b_by_element = self._group_by_element([b_map[k] for k in sorted(only_b)])
+        risk_changes_by_element = self._group_risk_changes_by_element(risk_changes)
+
         def count_by_risk(issues: List[CheckIssue]) -> Dict[str, int]:
             counts = defaultdict(int)
             for i in issues:
@@ -115,18 +127,34 @@ class RuleComparator:
             "config_a": {
                 "source": info_a.source,
                 "source_detail": info_a.source_detail,
+                "scheme_name": info_a.scheme_name,
                 "total": len(issues_a),
                 "by_risk": count_by_risk(issues_a),
                 "by_type": count_by_type(issues_a),
                 "by_system": count_by_system(issues_a),
+                "config_values": {
+                    "min_clear_height": info_a.config.min_clear_height,
+                    "min_pipe_spacing": info_a.config.min_pipe_spacing,
+                    "elevation_conflict_tolerance": info_a.config.elevation_conflict_tolerance,
+                    "access_panel_clearance": info_a.config.access_panel_clearance,
+                    "area_classifications": info_a.config.area_classifications,
+                },
             },
             "config_b": {
                 "source": info_b.source,
                 "source_detail": info_b.source_detail,
+                "scheme_name": info_b.scheme_name,
                 "total": len(issues_b),
                 "by_risk": count_by_risk(issues_b),
                 "by_type": count_by_type(issues_b),
                 "by_system": count_by_system(issues_b),
+                "config_values": {
+                    "min_clear_height": info_b.config.min_clear_height,
+                    "min_pipe_spacing": info_b.config.min_pipe_spacing,
+                    "elevation_conflict_tolerance": info_b.config.elevation_conflict_tolerance,
+                    "access_panel_clearance": info_b.config.access_panel_clearance,
+                    "area_classifications": info_b.config.area_classifications,
+                },
             },
             "threshold_diff": threshold_diff,
             "summary": {
@@ -138,7 +166,25 @@ class RuleComparator:
             "only_a_details": [a_map[k] for k in sorted(only_a)],
             "only_b_details": [b_map[k] for k in sorted(only_b)],
             "risk_changes": risk_changes,
+            "only_a_by_element": only_a_by_element,
+            "only_b_by_element": only_b_by_element,
+            "risk_changes_by_element": risk_changes_by_element,
         }
+
+    def _group_by_element(self, issues: List[CheckIssue]) -> Dict[str, List[CheckIssue]]:
+        element_issues = defaultdict(list)
+        for issue in issues:
+            for elem in issue.involved_elements:
+                element_issues[elem].append(issue)
+        return dict(sorted(element_issues.items()))
+
+    def _group_risk_changes_by_element(self, risk_changes: List[Dict]) -> Dict[str, List[Dict]]:
+        element_changes = defaultdict(list)
+        for rc in risk_changes:
+            issue = rc["issue_b"]
+            for elem in issue.involved_elements:
+                element_changes[elem].append(rc)
+        return dict(sorted(element_changes.items()))
 
     def _compare_thresholds(self, config_a: ProjectConfig, config_b: ProjectConfig) -> List[Dict]:
         diffs = []
@@ -160,6 +206,7 @@ class RuleComparator:
                     "value_b": val_b,
                     "unit": unit,
                     "diff": round(val_b - val_a, 4),
+                    "is_area": False,
                 })
 
         areas_a = config_a.area_classifications
@@ -175,6 +222,7 @@ class RuleComparator:
                     "value_b": val_b,
                     "unit": "m",
                     "diff": round(val_b - val_a, 4),
+                    "is_area": True,
                 })
 
         return diffs
@@ -206,8 +254,8 @@ class RuleComparator:
                           self._format_diff(b_count - a_count))
 
         table.add_row("", "", "", "")
-        table.add_row("仅 A 有", str(s["only_in_a"]), "-", "-")
-        table.add_row("仅 B 有", "-", str(s["only_in_b"]), "-")
+        table.add_row("仅 A 有（B中新增）", "-", str(s["only_in_b"]), "-")
+        table.add_row("仅 B 有（A中消失）", str(s["only_in_a"]), "-", "-")
         table.add_row("共有问题", str(s["common"]), str(s["common"]), "-")
         table.add_row("风险等级变化", "-", "-", str(s["risk_changes"]))
 
@@ -223,8 +271,9 @@ class RuleComparator:
             diff_table.add_column("变化", justify="right")
 
             for d in comparison["threshold_diff"]:
+                style_prefix = "  " if d["is_area"] else ""
                 diff_table.add_row(
-                    d["name"],
+                    style_prefix + d["name"],
                     f"{d['value_a']}{d['unit']}",
                     f"{d['value_b']}{d['unit']}",
                     self._format_diff(d["diff"], d["unit"])
@@ -242,13 +291,15 @@ class RuleComparator:
         else:
             return f"{diff}{unit}"
 
-    def _save_comparison(self, comparison: Dict, info_a: ConfigInfo, info_b: ConfigInfo) -> str:
-        from datetime import datetime
+    def _save_comparison_json(self, comparison: Dict, info_a: ConfigInfo, info_b: ConfigInfo) -> str:
         os.makedirs(self.output_folder, exist_ok=True)
+
+        name_a = self._safe_filename(info_a.source_detail)
+        name_b = self._safe_filename(info_b.source_detail)
 
         output_file = os.path.join(
             self.output_folder,
-            f"规则对比_{info_a.source_detail}_vs_{info_b.source_detail}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+            f"规则对比_{name_a}_vs_{name_b}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
         )
 
         serializable = {
@@ -272,8 +323,131 @@ class RuleComparator:
         }
 
         save_json(serializable, output_file)
-        console.print(f"\n[green]✓ 对比结果已保存到: {output_file}[/green]")
+        console.print(f"\n[green]✓ 对比结果(JSON)已保存到: {output_file}[/green]")
         return output_file
+
+    def _save_comparison_markdown(self, comparison: Dict, info_a: ConfigInfo, info_b: ConfigInfo) -> str:
+        os.makedirs(self.output_folder, exist_ok=True)
+
+        name_a = self._safe_filename(info_a.source_detail)
+        name_b = self._safe_filename(info_b.source_detail)
+
+        output_file = os.path.join(
+            self.output_folder,
+            f"规则对比报告_{name_a}_vs_{name_b}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+        )
+
+        lines = []
+        lines.append("# 规则方案对比报告")
+        lines.append("")
+        lines.append(f"**对比时间**: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        lines.append(f"**项目类型**: {comparison['project_type']}")
+        lines.append("")
+        lines.append("## 方案信息")
+        lines.append("")
+        lines.append("| 方案 | 来源 | 详情 |")
+        lines.append("|------|------|------|")
+        lines.append(f"| 方案 A | {comparison['config_a']['source']} | {comparison['config_a']['source_detail']} |")
+        lines.append(f"| 方案 B | {comparison['config_b']['source']} | {comparison['config_b']['source_detail']} |")
+        lines.append("")
+
+        s = comparison["summary"]
+        lines.append("## 问题数量对比")
+        lines.append("")
+        lines.append("| 指标 | 方案 A | 方案 B | 变化 (B-A) |")
+        lines.append("|------|--------|--------|------------|")
+        lines.append(f"| 问题总数 | {comparison['config_a']['total']} | {comparison['config_b']['total']} | {self._format_md_diff(comparison['config_b']['total'] - comparison['config_a']['total'])} |")
+
+        for risk in ["高风险", "中风险", "低风险"]:
+            a_count = comparison["config_a"]["by_risk"].get(risk, 0)
+            b_count = comparison["config_b"]["by_risk"].get(risk, 0)
+            lines.append(f"| &nbsp;&nbsp;{risk} | {a_count} | {b_count} | {self._format_md_diff(b_count - a_count)} |")
+
+        lines.append("")
+        lines.append("## 阈值差异")
+        lines.append("")
+        lines.append("| 配置项 | 方案 A | 方案 B | 变化 |")
+        lines.append("|--------|--------|--------|------|")
+        for d in comparison["threshold_diff"]:
+            lines.append(f"| {d['name']} | {d['value_a']}{d['unit']} | {d['value_b']}{d['unit']} | {self._format_md_diff(d['diff'], d['unit'])} |")
+        lines.append("")
+
+        if s["only_in_b"] > 0:
+            lines.append("## 🆕 方案B 新增问题（A中没有）")
+            lines.append("")
+            lines.append(f"> 共 {s['only_in_b']} 个问题，涉及 {len(comparison['only_b_by_element'])} 个构件")
+            lines.append("")
+            self._md_element_list(lines, comparison["only_b_by_element"], "新增")
+            lines.append("")
+
+        if s["only_in_a"] > 0:
+            lines.append("## ✅ 方案B 解决的问题（B中消失）")
+            lines.append("")
+            lines.append(f"> 共 {s['only_in_a']} 个问题，涉及 {len(comparison['only_a_by_element'])} 个构件")
+            lines.append("")
+            self._md_element_list(lines, comparison["only_a_by_element"], "已解决")
+            lines.append("")
+
+        if s["risk_changes"] > 0:
+            lines.append("## ⚠️ 风险等级变化")
+            lines.append("")
+            lines.append(f"> 共 {s['risk_changes']} 个问题风险等级发生变化，涉及 {len(comparison['risk_changes_by_element'])} 个构件")
+            lines.append("")
+            lines.append("| 构件编号 | 变化数量 | 详情 |")
+            lines.append("|---------|---------|------|")
+            for elem, changes in comparison["risk_changes_by_element"].items():
+                change_details = []
+                for rc in changes:
+                    change_details.append(f"{rc['from']} → {rc['to']} ({rc['issue_b'].issue_type.value})")
+                lines.append(f"| `{elem}` | {len(changes)} | {'; '.join(change_details)} |")
+            lines.append("")
+
+        lines.append("---")
+        lines.append("")
+        lines.append("> 本报告由管综排布检查工具自动生成，供会签前评估规则调整影响使用。")
+
+        with open(output_file, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines))
+
+        console.print(f"[green]✓ 对比报告(Markdown)已保存到: {output_file}[/green]")
+        return output_file
+
+    def _md_element_list(self, lines: List[str], element_issues: Dict, label: str) -> None:
+        idx = 1
+        for elem, issues in element_issues.items():
+            floor = issues[0].floor if issues else "?"
+            grid = issues[0].grid_axis if issues else "?"
+            lines.append(f"### [{idx}] `{elem}`")
+            lines.append("")
+            lines.append(f"- **楼层**: {floor}")
+            lines.append(f"- **轴网**: {grid}")
+            lines.append(f"- **{label}问题数**: {len(issues)} 个")
+            lines.append("")
+            lines.append("| # | 风险 | 问题类型 | 问题描述 | 处理建议 |")
+            lines.append("|---|------|---------|---------|---------|")
+            for j, issue in enumerate(issues, 1):
+                risk_icon = "🔴" if issue.risk_level == RiskLevel.HIGH else \
+                           "🟡" if issue.risk_level == RiskLevel.MEDIUM else "🟢"
+                suggestion = issue.suggestion if issue.suggestion else "—"
+                lines.append(f"| {j} | {risk_icon} | {issue.issue_type.value} | {issue.description} | {suggestion} |")
+            lines.append("")
+            idx += 1
+
+    def _format_md_diff(self, diff: float, unit: str = "") -> str:
+        if diff > 0:
+            return f"🟢 +{diff}{unit}"
+        elif diff < 0:
+            return f"🔴 {diff}{unit}"
+        else:
+            return f"{diff}{unit}"
+
+    def _safe_filename(self, name: str) -> str:
+        invalid = ['\\', '/', '*', ':', '?', '"', '<', '>', '|', ' ']
+        for ch in invalid:
+            name = name.replace(ch, '_')
+        if len(name) > 30:
+            name = name[:30]
+        return name
 
     def _issue_to_dict(self, issue: CheckIssue) -> Dict:
         return {
@@ -290,8 +464,13 @@ class RuleComparator:
 
 
 def compare_rules(project_type: str, output_folder: str = DEFAULT_OUTPUT_FOLDER,
-                  config_a: str = None, use_default_a: bool = False,
-                  config_b: str = None, use_default_b: bool = False) -> Dict:
+                  config_a: str = None, use_default_a: bool = False, scheme_a: str = None,
+                  config_b: str = None, use_default_b: bool = False, scheme_b: str = None,
+                  export_markdown: bool = False) -> Dict:
     pt = ProjectType(project_type)
     comparator = RuleComparator(pt, output_folder)
-    return comparator.compare_configs(config_a, use_default_a, config_b, use_default_b)
+    return comparator.compare_configs(
+        config_a=config_a, use_default_a=use_default_a, scheme_a=scheme_a,
+        config_b=config_b, use_default_b=use_default_b, scheme_b=scheme_b,
+        export_markdown=export_markdown
+    )
