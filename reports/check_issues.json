@@ -1,0 +1,707 @@
+{
+  "project_type": "住宅地下室",
+  "total_issues": 29,
+  "high_risk": 17,
+  "medium_risk": 9,
+  "low_risk": 3,
+  "issues": [
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管与消防_喷淋标高重叠0.08m",
+      "involved_elements": [
+        "HVAC-001",
+        "FIRE-001"
+      ],
+      "suggestion": "建议调整HVAC-001或FIRE-001的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "暖通_风管",
+          "bottom": 2.5,
+          "top": 2.9
+        },
+        "pipe2": {
+          "system": "消防_喷淋",
+          "bottom": 2.51,
+          "top": 2.59
+        },
+        "overlap": 0.08000000000000007
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管与电气_桥架标高重叠0.15m",
+      "involved_elements": [
+        "HVAC-001",
+        "ELEC-001"
+      ],
+      "suggestion": "建议调整HVAC-001或ELEC-001的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "暖通_风管",
+          "bottom": 2.5,
+          "top": 2.9
+        },
+        "pipe2": {
+          "system": "电气_桥架",
+          "bottom": 2.55,
+          "top": 2.7
+        },
+        "overlap": 0.15000000000000036
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管与电气_桥架标高重叠0.10m",
+      "involved_elements": [
+        "HVAC-001",
+        "ELEC-002"
+      ],
+      "suggestion": "建议调整HVAC-001或ELEC-002的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "暖通_风管",
+          "bottom": 2.5,
+          "top": 2.9
+        },
+        "pipe2": {
+          "system": "电气_桥架",
+          "bottom": 2.58,
+          "top": 2.68
+        },
+        "overlap": 0.10000000000000009
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管与给排水_水管标高重叠0.15m",
+      "involved_elements": [
+        "HVAC-001",
+        "PLUM-001"
+      ],
+      "suggestion": "建议调整HVAC-001或PLUM-001的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "暖通_风管",
+          "bottom": 2.5,
+          "top": 2.9
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.52,
+          "top": 2.67
+        },
+        "overlap": 0.1499999999999999
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管与电气_桥架标高重叠0.10m",
+      "involved_elements": [
+        "HVAC-002",
+        "ELEC-001"
+      ],
+      "suggestion": "建议调整HVAC-002或ELEC-001的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "暖通_风管",
+          "bottom": 2.6,
+          "top": 2.9
+        },
+        "pipe2": {
+          "system": "电气_桥架",
+          "bottom": 2.55,
+          "top": 2.7
+        },
+        "overlap": 0.10000000000000009
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管与电气_桥架标高重叠0.08m",
+      "involved_elements": [
+        "HVAC-002",
+        "ELEC-002"
+      ],
+      "suggestion": "建议调整HVAC-002或ELEC-002的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "暖通_风管",
+          "bottom": 2.6,
+          "top": 2.9
+        },
+        "pipe2": {
+          "system": "电气_桥架",
+          "bottom": 2.58,
+          "top": 2.68
+        },
+        "overlap": 0.08000000000000007
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管与给排水_水管标高重叠0.07m",
+      "involved_elements": [
+        "HVAC-002",
+        "PLUM-001"
+      ],
+      "suggestion": "建议调整HVAC-002或PLUM-001的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "暖通_风管",
+          "bottom": 2.6,
+          "top": 2.9
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.52,
+          "top": 2.67
+        },
+        "overlap": 0.06999999999999984
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "消防_喷淋与给排水_水管标高重叠0.07m",
+      "involved_elements": [
+        "FIRE-001",
+        "PLUM-001"
+      ],
+      "suggestion": "建议调整FIRE-001或PLUM-001的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "消防_喷淋",
+          "bottom": 2.51,
+          "top": 2.59
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.52,
+          "top": 2.67
+        },
+        "overlap": 0.06999999999999984
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "电气_桥架与给排水_水管标高重叠0.12m",
+      "involved_elements": [
+        "ELEC-001",
+        "PLUM-001"
+      ],
+      "suggestion": "建议调整ELEC-001或PLUM-001的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "电气_桥架",
+          "bottom": 2.55,
+          "top": 2.7
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.52,
+          "top": 2.67
+        },
+        "overlap": 0.1200000000000001
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "电气_桥架与给排水_水管标高重叠0.09m",
+      "involved_elements": [
+        "ELEC-002",
+        "PLUM-001"
+      ],
+      "suggestion": "建议调整ELEC-002或PLUM-001的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "电气_桥架",
+          "bottom": 2.58,
+          "top": 2.68
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.52,
+          "top": 2.67
+        },
+        "overlap": 0.08999999999999986
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "消防_喷淋与给排水_水管标高重叠0.10m",
+      "involved_elements": [
+        "FIRE-002",
+        "PLUM-002"
+      ],
+      "suggestion": "建议调整FIRE-002或PLUM-002的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "消防_喷淋",
+          "bottom": 2.3,
+          "top": 2.4
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.28,
+          "top": 2.48
+        },
+        "overlap": 0.10000000000000009
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "消防_喷淋与给排水_水管标高重叠0.10m",
+      "involved_elements": [
+        "FIRE-002",
+        "PLUM-003"
+      ],
+      "suggestion": "建议调整FIRE-002或PLUM-003的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "消防_喷淋",
+          "bottom": 2.3,
+          "top": 2.4
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.3,
+          "top": 2.45
+        },
+        "overlap": 0.10000000000000009
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "电气_桥架与给排水_水管标高重叠0.08m",
+      "involved_elements": [
+        "ELEC-003",
+        "PLUM-002"
+      ],
+      "suggestion": "建议调整ELEC-003或PLUM-002的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "电气_桥架",
+          "bottom": 2.4,
+          "top": 2.6
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.28,
+          "top": 2.48
+        },
+        "overlap": 0.08000000000000007
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "电气_桥架与给排水_水管标高重叠0.05m",
+      "involved_elements": [
+        "ELEC-003",
+        "PLUM-003"
+      ],
+      "suggestion": "建议调整ELEC-003或PLUM-003的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "电气_桥架",
+          "bottom": 2.4,
+          "top": 2.6
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.3,
+          "top": 2.45
+        },
+        "overlap": 0.050000000000000266
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "1层",
+      "grid_axis": "1轴-2轴",
+      "description": "暖通_风管与电气_桥架标高重叠0.10m",
+      "involved_elements": [
+        "HVAC-005",
+        "ELEC-004"
+      ],
+      "suggestion": "建议调整HVAC-005或ELEC-004的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "暖通_风管",
+          "bottom": 2.2,
+          "top": 2.8
+        },
+        "pipe2": {
+          "system": "电气_桥架",
+          "bottom": 2.7,
+          "top": 2.85
+        },
+        "overlap": 0.09999999999999964
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "1层",
+      "grid_axis": "1轴-2轴",
+      "description": "电气_桥架与给排水_水管标高重叠0.05m",
+      "involved_elements": [
+        "ELEC-004",
+        "PLUM-004"
+      ],
+      "suggestion": "建议调整ELEC-004或PLUM-004的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "电气_桥架",
+          "bottom": 2.7,
+          "top": 2.85
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.8,
+          "top": 2.9
+        },
+        "overlap": 0.050000000000000266
+      }
+    },
+    {
+      "issue_type": "标高冲突",
+      "risk_level": "高风险",
+      "floor": "1层",
+      "grid_axis": "2轴-3轴",
+      "description": "消防_喷淋与给排水_水管标高重叠0.07m",
+      "involved_elements": [
+        "FIRE-004",
+        "PLUM-005"
+      ],
+      "suggestion": "建议调整FIRE-004或PLUM-005的标高，错开至少0.15m",
+      "details": {
+        "pipe1": {
+          "system": "消防_喷淋",
+          "bottom": 2.9,
+          "top": 2.98
+        },
+        "pipe2": {
+          "system": "给排水_水管",
+          "bottom": 2.85,
+          "top": 2.97
+        },
+        "overlap": 0.07000000000000028
+      }
+    },
+    {
+      "issue_type": "检修口遮挡",
+      "risk_level": "中风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管检修口被暖通_风管遮挡，净距仅0.30m",
+      "involved_elements": [
+        "HVAC-001",
+        "HVAC-002"
+      ],
+      "suggestion": "建议将HVAC-002抬高或平移，保证检修口上方至少0.50m的操作空间",
+      "details": {
+        "access_pipe": {
+          "system": "暖通_风管",
+          "top_elevation": 2.9
+        },
+        "blocking_pipe": {
+          "system": "暖通_风管",
+          "bottom_elevation": 2.6
+        },
+        "clearance": 0.2999999999999998,
+        "required_clearance": 0.5
+      }
+    },
+    {
+      "issue_type": "检修口遮挡",
+      "risk_level": "中风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管检修口被消防_喷淋遮挡，净距仅0.39m",
+      "involved_elements": [
+        "HVAC-001",
+        "FIRE-001"
+      ],
+      "suggestion": "建议将FIRE-001抬高或平移，保证检修口上方至少0.50m的操作空间",
+      "details": {
+        "access_pipe": {
+          "system": "暖通_风管",
+          "top_elevation": 2.9
+        },
+        "blocking_pipe": {
+          "system": "消防_喷淋",
+          "bottom_elevation": 2.51
+        },
+        "clearance": 0.3900000000000001,
+        "required_clearance": 0.5
+      }
+    },
+    {
+      "issue_type": "检修口遮挡",
+      "risk_level": "中风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管检修口被电气_桥架遮挡，净距仅0.35m",
+      "involved_elements": [
+        "HVAC-001",
+        "ELEC-001"
+      ],
+      "suggestion": "建议将ELEC-001抬高或平移，保证检修口上方至少0.50m的操作空间",
+      "details": {
+        "access_pipe": {
+          "system": "暖通_风管",
+          "top_elevation": 2.9
+        },
+        "blocking_pipe": {
+          "system": "电气_桥架",
+          "bottom_elevation": 2.55
+        },
+        "clearance": 0.3500000000000001,
+        "required_clearance": 0.5
+      }
+    },
+    {
+      "issue_type": "检修口遮挡",
+      "risk_level": "中风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管检修口被电气_桥架遮挡，净距仅0.32m",
+      "involved_elements": [
+        "HVAC-001",
+        "ELEC-002"
+      ],
+      "suggestion": "建议将ELEC-002抬高或平移，保证检修口上方至少0.50m的操作空间",
+      "details": {
+        "access_pipe": {
+          "system": "暖通_风管",
+          "top_elevation": 2.9
+        },
+        "blocking_pipe": {
+          "system": "电气_桥架",
+          "bottom_elevation": 2.58
+        },
+        "clearance": 0.31999999999999984,
+        "required_clearance": 0.5
+      }
+    },
+    {
+      "issue_type": "检修口遮挡",
+      "risk_level": "中风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "暖通_风管检修口被给排水_水管遮挡，净距仅0.38m",
+      "involved_elements": [
+        "HVAC-001",
+        "PLUM-001"
+      ],
+      "suggestion": "建议将PLUM-001抬高或平移，保证检修口上方至少0.50m的操作空间",
+      "details": {
+        "access_pipe": {
+          "system": "暖通_风管",
+          "top_elevation": 2.9
+        },
+        "blocking_pipe": {
+          "system": "给排水_水管",
+          "bottom_elevation": 2.52
+        },
+        "clearance": 0.3799999999999999,
+        "required_clearance": 0.5
+      }
+    },
+    {
+      "issue_type": "检修口遮挡",
+      "risk_level": "中风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "暖通_风管检修口被暖通_风管遮挡，净距仅0.45m",
+      "involved_elements": [
+        "HVAC-003",
+        "HVAC-004"
+      ],
+      "suggestion": "建议将HVAC-004抬高或平移，保证检修口上方至少0.50m的操作空间",
+      "details": {
+        "access_pipe": {
+          "system": "暖通_风管",
+          "top_elevation": 3.2
+        },
+        "blocking_pipe": {
+          "system": "暖通_风管",
+          "bottom_elevation": 2.75
+        },
+        "clearance": 0.4500000000000002,
+        "required_clearance": 0.5
+      }
+    },
+    {
+      "issue_type": "检修口遮挡",
+      "risk_level": "中风险",
+      "floor": "1层",
+      "grid_axis": "1轴-2轴",
+      "description": "暖通_风管检修口被消防_喷淋遮挡，净距仅0.12m",
+      "involved_elements": [
+        "HVAC-005",
+        "FIRE-003"
+      ],
+      "suggestion": "建议将FIRE-003抬高或平移，保证检修口上方至少0.50m的操作空间",
+      "details": {
+        "access_pipe": {
+          "system": "暖通_风管",
+          "top_elevation": 2.8
+        },
+        "blocking_pipe": {
+          "system": "消防_喷淋",
+          "bottom_elevation": 2.92
+        },
+        "clearance": 0.1200000000000001,
+        "required_clearance": 0.5
+      }
+    },
+    {
+      "issue_type": "检修口遮挡",
+      "risk_level": "中风险",
+      "floor": "1层",
+      "grid_axis": "1轴-2轴",
+      "description": "暖通_风管检修口被电气_桥架遮挡，净距仅0.10m",
+      "involved_elements": [
+        "HVAC-005",
+        "ELEC-004"
+      ],
+      "suggestion": "建议将ELEC-004抬高或平移，保证检修口上方至少0.50m的操作空间",
+      "details": {
+        "access_pipe": {
+          "system": "暖通_风管",
+          "top_elevation": 2.8
+        },
+        "blocking_pipe": {
+          "system": "电气_桥架",
+          "bottom_elevation": 2.7
+        },
+        "clearance": 0.09999999999999964,
+        "required_clearance": 0.5
+      }
+    },
+    {
+      "issue_type": "检修口遮挡",
+      "risk_level": "中风险",
+      "floor": "1层",
+      "grid_axis": "1轴-2轴",
+      "description": "暖通_风管检修口被给排水_水管遮挡，净距仅0.00m",
+      "involved_elements": [
+        "HVAC-005",
+        "PLUM-004"
+      ],
+      "suggestion": "建议将PLUM-004抬高或平移，保证检修口上方至少0.50m的操作空间",
+      "details": {
+        "access_pipe": {
+          "system": "暖通_风管",
+          "top_elevation": 2.8
+        },
+        "blocking_pipe": {
+          "system": "给排水_水管",
+          "bottom_elevation": 2.8
+        },
+        "clearance": 0.0,
+        "required_clearance": 0.5
+      }
+    },
+    {
+      "issue_type": "管线间距过小",
+      "risk_level": "低风险",
+      "floor": "B1层",
+      "grid_axis": "A轴-A/1轴",
+      "description": "同类电气_桥架管线垂直间距仅0.03m，小于规范要求的0.10m",
+      "involved_elements": [
+        "ELEC-001",
+        "ELEC-002"
+      ],
+      "suggestion": "建议增大ELEC-001与ELEC-002的间距至0.15m以上",
+      "details": {
+        "system": "电气_桥架",
+        "spacing": 0.03000000000000025,
+        "min_spacing": 0.1,
+        "pipe1_elevation": 2.55,
+        "pipe2_elevation": 2.58
+      }
+    },
+    {
+      "issue_type": "管线间距过小",
+      "risk_level": "低风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "同类暖通_风管管线垂直间距仅0.05m，小于规范要求的0.10m",
+      "involved_elements": [
+        "HVAC-003",
+        "HVAC-004"
+      ],
+      "suggestion": "建议增大HVAC-003与HVAC-004的间距至0.15m以上",
+      "details": {
+        "system": "暖通_风管",
+        "spacing": 0.04999999999999982,
+        "min_spacing": 0.1,
+        "pipe1_elevation": 2.7,
+        "pipe2_elevation": 2.75
+      }
+    },
+    {
+      "issue_type": "管线间距过小",
+      "risk_level": "低风险",
+      "floor": "B1层",
+      "grid_axis": "B轴-B/1轴",
+      "description": "同类给排水_水管管线垂直间距仅0.02m，小于规范要求的0.10m",
+      "involved_elements": [
+        "PLUM-002",
+        "PLUM-003"
+      ],
+      "suggestion": "建议增大PLUM-002与PLUM-003的间距至0.15m以上",
+      "details": {
+        "system": "给排水_水管",
+        "spacing": 0.020000000000000018,
+        "min_spacing": 0.1,
+        "pipe1_elevation": 2.28,
+        "pipe2_elevation": 2.3
+      }
+    }
+  ]
+}
