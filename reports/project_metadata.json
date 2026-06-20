@@ -1,11 +1,14 @@
 {
-  "project_type": "住宅地下室",
-  "total_pipes": 20,
+  "project_type": "商业综合体",
+  "total_pipes": 31,
+  "total_rows": 31,
+  "valid_rows": 31,
+  "invalid_rows": 5,
   "data_folder": "./pipe_data",
   "system_summary": {
-    "暖通_风管": 6,
-    "消防_喷淋": 4,
-    "电气_桥架": 5,
-    "给排水_水管": 5
+    "暖通_风管": 10,
+    "电气_桥架": 8,
+    "给排水_水管": 6,
+    "消防_喷淋": 7
   }
 }

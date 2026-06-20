@@ -4,7 +4,7 @@ import pandas as pd
 from typing import List, Dict, Tuple
 from rich.console import Console
 from rich.table import Table
-from .models import PipeSegment, PipeSystem, ProjectType
+from .models import PipeSegment, PipeSystem, ProjectType, ValidationIssue
 from .utils import parse_pipe_system, parse_float, parse_point, save_json
 from .config import DEFAULT_DATA_FOLDER, DEFAULT_OUTPUT_FOLDER
 
@@ -12,10 +12,21 @@ console = Console()
 
 
 class PipeDataReader:
+    REQUIRED_FIELDS = [
+        ('element_id', ['构件编号', 'ElementID', 'ID', '元素ID']),
+        ('floor', ['楼层', 'Floor', '层']),
+        ('grid_axis', ['轴网', 'GridAxis', '轴线']),
+        ('bottom_elevation', ['底标高', 'BottomElevation', '底部标高', '管底标高']),
+        ('top_elevation', ['顶标高', 'TopElevation', '顶部标高', '管顶标高']),
+    ]
+
     def __init__(self, data_folder: str = DEFAULT_DATA_FOLDER):
         self.data_folder = data_folder
         self.pipes: List[PipeSegment] = []
         self.metadata: Dict = {}
+        self.validation_issues: List[ValidationIssue] = []
+        self.total_rows = 0
+        self.valid_rows = 0
 
     def read_all_files(self) -> List[PipeSegment]:
         if not os.path.exists(self.data_folder):
@@ -44,6 +55,7 @@ class PipeDataReader:
 
     def _read_single_file(self, filepath: str) -> List[PipeSegment]:
         ext = os.path.splitext(filepath)[1].lower()
+        filename = os.path.basename(filepath)
 
         if ext in ['.xlsx', '.xls']:
             df = pd.read_excel(filepath)
@@ -51,15 +63,52 @@ class PipeDataReader:
             df = pd.read_csv(filepath, encoding='utf-8-sig')
 
         pipes = []
-        for _, row in df.iterrows():
+        for row_idx, row in df.iterrows():
+            self.total_rows += 1
             try:
+                validation_result = self._validate_row(row, filename, row_idx + 2)
+                if validation_result:
+                    self.validation_issues.append(validation_result)
+
                 pipe = self._parse_row(row)
                 if pipe:
                     pipes.append(pipe)
+                    self.valid_rows += 1
             except Exception:
                 continue
 
         return pipes
+
+    def _validate_row(self, row: pd.Series, filename: str, row_number: int) -> ValidationIssue:
+        def get_col(*cols):
+            for col in cols:
+                if col in row.index and pd.notna(row[col]) and str(row[col]).strip() != "":
+                    return row[col]
+            return None
+
+        missing_fields = []
+        for field_name, col_names in self.REQUIRED_FIELDS:
+            if get_col(*col_names) is None:
+                missing_fields.append(field_name)
+
+        if missing_fields:
+            field_display = {
+                'element_id': '构件编号',
+                'floor': '楼层',
+                'grid_axis': '轴网',
+                'bottom_elevation': '底标高',
+                'top_elevation': '顶标高',
+            }
+            missing_display = [field_display[f] for f in missing_fields]
+            row_data = {col: str(row[col]) if pd.notna(row[col]) else "" for col in row.index}
+            return ValidationIssue(
+                row_number=row_number,
+                source_file=filename,
+                missing_fields=missing_display,
+                row_data=row_data,
+                severity="warning"
+            )
+        return None
 
     def _parse_row(self, row: pd.Series) -> PipeSegment:
         def get_col(*cols):
@@ -127,7 +176,7 @@ class PipeDataReader:
             remarks=remarks,
         )
 
-    def save_read_data(self, project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER) -> Tuple[str, str]:
+    def save_read_data(self, project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER) -> Tuple[str, str, str]:
         if not self.pipes:
             raise ValueError("没有可保存的管线数据，请先读取清单文件。")
 
@@ -135,6 +184,7 @@ class PipeDataReader:
 
         pipes_file = os.path.join(output_folder, "pipes_data.json")
         metadata_file = os.path.join(output_folder, "project_metadata.json")
+        validation_file = os.path.join(output_folder, "validation_issues.json")
 
         pipes_data = {
             "pipes": self.pipes,
@@ -145,14 +195,34 @@ class PipeDataReader:
         self.metadata = {
             "project_type": project_type.value,
             "total_pipes": len(self.pipes),
+            "total_rows": self.total_rows,
+            "valid_rows": self.valid_rows,
+            "invalid_rows": len(self.validation_issues),
             "data_folder": self.data_folder,
             "system_summary": self._get_system_summary(),
         }
 
+        validation_data = {
+            "total_rows": self.total_rows,
+            "valid_rows": self.valid_rows,
+            "invalid_rows": len(self.validation_issues),
+            "issues": [
+                {
+                    "row_number": v.row_number,
+                    "source_file": v.source_file,
+                    "missing_fields": v.missing_fields,
+                    "row_data": v.row_data,
+                    "severity": v.severity,
+                }
+                for v in self.validation_issues
+            ]
+        }
+
         save_json(pipes_data, pipes_file)
         save_json(self.metadata, metadata_file)
+        save_json(validation_data, validation_file)
 
-        return pipes_file, metadata_file
+        return pipes_file, metadata_file, validation_file
 
     def _get_system_summary(self) -> Dict[str, int]:
         summary = {}
@@ -188,13 +258,50 @@ class PipeDataReader:
         grids = sorted(set(p.grid_axis for p in self.pipes))
         console.print(f"[blue]涉及轴网:[/blue] {', '.join(grids[:10])}{'...' if len(grids) > 10 else ''}")
 
+        self._print_validation_summary()
+
+    def _print_validation_summary(self) -> None:
+        if not self.validation_issues:
+            console.print("\n[green]✓ 所有记录字段完整，无数据缺失[/green]")
+            return
+
+        console.print(f"\n[yellow]⚠️  数据校验结果：发现 {len(self.validation_issues)} 条记录存在字段缺失[/yellow]")
+        console.print(f"   总行数: {self.total_rows}, 有效行数: {self.valid_rows}, 需补全行数: {len(self.validation_issues)}")
+
+        table = Table(title="需补全数据记录", show_lines=True)
+        table.add_column("序号", style="dim", width=6)
+        table.add_column("源文件", style="cyan", width=16)
+        table.add_column("行号", justify="right", width=6)
+        table.add_column("缺失字段", style="red", width=20)
+        table.add_column("原始记录关键字段")
+
+        for idx, issue in enumerate(self.validation_issues[:10], 1):
+            element_id = issue.row_data.get('构件编号', issue.row_data.get('ElementID', 'N/A'))
+            system = issue.row_data.get('系统', issue.row_data.get('System', 'N/A'))
+            key_fields = f"编号:{element_id}, 系统:{system}"
+            table.add_row(
+                str(idx),
+                issue.source_file,
+                str(issue.row_number),
+                ", ".join(issue.missing_fields),
+                key_fields
+            )
+
+        if len(self.validation_issues) > 10:
+            table.add_row("...", "...", "...", f"... 还有 {len(self.validation_issues) - 10} 条", "...")
+
+        console.print(table)
+        console.print("[yellow]提示：以上记录已继续读取，但数据不完整，建议回头补全原始资料。[/yellow]")
+
 
 def read_pipe_list(data_folder: str, project_type: ProjectType, output_folder: str = DEFAULT_OUTPUT_FOLDER) -> List[PipeSegment]:
     reader = PipeDataReader(data_folder)
     pipes = reader.read_all_files()
-    pipes_file, metadata_file = reader.save_read_data(project_type, output_folder)
+    pipes_file, metadata_file, validation_file = reader.save_read_data(project_type, output_folder)
     reader.print_summary()
     console.print(f"\n[green]✓ 数据已保存到:[/green]")
     console.print(f"  - 管线数据: {pipes_file}")
     console.print(f"  - 项目元数据: {metadata_file}")
+    if reader.validation_issues:
+        console.print(f"  - [yellow]数据校验问题: {validation_file}[/yellow]")
     return pipes

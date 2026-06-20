@@ -113,6 +113,7 @@ class PipeChecker:
                             grid_axis=grid,
                             description=f"{get_system_display_name(p1.system)}与{get_system_display_name(p2.system)}标高重叠{format_elevation(overlap)}",
                             involved_elements=[p1.element_id, p2.element_id],
+                            systems=[p1.system, p2.system],
                             suggestion=f"建议调整{p1.element_id}或{p2.element_id}的标高，错开至少{format_elevation(self.config.elevation_conflict_tolerance + 0.1)}",
                             details={
                                 "pipe1": {
@@ -150,6 +151,7 @@ class PipeChecker:
                     grid_axis=pipe.grid_axis,
                     description=f"{get_system_display_name(pipe.system)}底标高{format_elevation(pipe.bottom_elevation)}，低于{area_type}净高要求{format_elevation(min_height)}",
                     involved_elements=[pipe.element_id],
+                    systems=[pipe.system],
                     suggestion=f"建议将{pipe.element_id}抬高至少{format_elevation(deficit + 0.05)}，或调整路由",
                     details={
                         "system": get_system_display_name(pipe.system),
@@ -196,6 +198,7 @@ class PipeChecker:
                                 grid_axis=grid,
                                 description=f"{get_system_display_name(access_pipe.system)}检修口被{get_system_display_name(other_pipe.system)}遮挡，净距仅{format_elevation(clearance)}",
                                 involved_elements=[access_pipe.element_id, other_pipe.element_id],
+                                systems=[access_pipe.system, other_pipe.system],
                                 suggestion=f"建议将{other_pipe.element_id}抬高或平移，保证检修口上方至少{format_elevation(self.config.access_panel_clearance)}的操作空间",
                                 details={
                                     "access_pipe": {
@@ -234,22 +237,60 @@ class PipeChecker:
                         if not p1.overlaps_horizontally(p2):
                             continue
 
+                        p1_range = (p1.bottom_elevation, p1.top_elevation)
+                        p2_range = (p2.bottom_elevation, p2.top_elevation)
+
+                        overlap_lower = max(p1_range[0], p2_range[0])
+                        overlap_upper = min(p1_range[1], p2_range[1])
+                        elevation_overlap = overlap_upper - overlap_lower
+
                         vertical_spacing = abs(p1.bottom_elevation - p2.bottom_elevation)
-                        if vertical_spacing < self.config.min_pipe_spacing and vertical_spacing > 0:
+
+                        if elevation_overlap > self.config.elevation_conflict_tolerance:
+                            risk_level = RiskLevel.HIGH if elevation_overlap > 0.1 else RiskLevel.MEDIUM
                             issue = CheckIssue(
                                 issue_type=IssueType.SPACING_TOO_SMALL,
-                                risk_level=RiskLevel.LOW,
+                                risk_level=risk_level,
                                 floor=floor,
                                 grid_axis=grid,
-                                description=f"同类{get_system_display_name(system)}管线垂直间距仅{format_elevation(vertical_spacing)}，小于规范要求的{format_elevation(self.config.min_pipe_spacing)}",
+                                description=f"同类{get_system_display_name(system)}管线标高重叠{format_elevation(elevation_overlap)}，存在严重碰撞风险",
                                 involved_elements=[p1.element_id, p2.element_id],
+                                systems=[system, system],
+                                suggestion=f"紧急：{p1.element_id}与{p2.element_id}完全贴在一起，必须立即调整标高或路由",
+                                details={
+                                    "system": get_system_display_name(system),
+                                    "spacing": vertical_spacing,
+                                    "elevation_overlap": elevation_overlap,
+                                    "min_spacing": self.config.min_pipe_spacing,
+                                    "pipe1_bottom": p1.bottom_elevation,
+                                    "pipe1_top": p1.top_elevation,
+                                    "pipe2_bottom": p2.bottom_elevation,
+                                    "pipe2_top": p2.top_elevation,
+                                    "is_stuck": True,
+                                }
+                            )
+                            self.issues.append(issue)
+                            count += 1
+                        elif vertical_spacing < self.config.min_pipe_spacing:
+                            risk_level = RiskLevel.MEDIUM if vertical_spacing == 0 else RiskLevel.LOW
+                            desc_suffix = "完全贴在一起" if vertical_spacing == 0 else f"垂直间距仅{format_elevation(vertical_spacing)}"
+                            issue = CheckIssue(
+                                issue_type=IssueType.SPACING_TOO_SMALL,
+                                risk_level=risk_level,
+                                floor=floor,
+                                grid_axis=grid,
+                                description=f"同类{get_system_display_name(system)}管线{desc_suffix}，小于规范要求的{format_elevation(self.config.min_pipe_spacing)}",
+                                involved_elements=[p1.element_id, p2.element_id],
+                                systems=[system, system],
                                 suggestion=f"建议增大{p1.element_id}与{p2.element_id}的间距至{format_elevation(self.config.min_pipe_spacing + 0.05)}以上",
                                 details={
                                     "system": get_system_display_name(system),
                                     "spacing": vertical_spacing,
+                                    "elevation_overlap": elevation_overlap,
                                     "min_spacing": self.config.min_pipe_spacing,
                                     "pipe1_elevation": p1.bottom_elevation,
                                     "pipe2_elevation": p2.bottom_elevation,
+                                    "is_stuck": vertical_spacing == 0,
                                 }
                             )
                             self.issues.append(issue)
@@ -275,6 +316,7 @@ class PipeChecker:
                     "grid_axis": issue.grid_axis,
                     "description": issue.description,
                     "involved_elements": issue.involved_elements,
+                    "systems": [s.value for s in issue.systems],
                     "suggestion": issue.suggestion,
                     "details": issue.details,
                 }

@@ -28,6 +28,19 @@ class IssueType(str, Enum):
     CLEAR_HEIGHT_INSUFFICIENT = "净高不足"
     ACCESS_BLOCKED = "检修口遮挡"
     SPACING_TOO_SMALL = "管线间距过小"
+    MISSING_DATA = "数据缺失"
+
+
+@dataclass
+class ValidationIssue:
+    row_number: int
+    source_file: str
+    missing_fields: List[str]
+    row_data: Dict
+    severity: str = "warning"
+
+    def __str__(self):
+        return f"行{self.row_number} ({self.source_file}): 缺少字段 {', '.join(self.missing_fields)}"
 
 
 @dataclass
@@ -87,8 +100,17 @@ class CheckIssue:
     grid_axis: str
     description: str
     involved_elements: List[str]
+    systems: List[PipeSystem] = field(default_factory=list)
     suggestion: str = ""
     details: Dict = field(default_factory=dict)
+
+    @property
+    def primary_system(self) -> PipeSystem:
+        return self.systems[0] if self.systems else PipeSystem.HVAC_AIR
+
+    @property
+    def primary_system_display(self) -> str:
+        return self.primary_system.value
 
 
 @dataclass

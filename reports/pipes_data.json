@@ -139,6 +139,259 @@
       "remarks": "商铺"
     },
     {
+      "element_id": "UNKNOWN",
+      "system": "暖通_风管",
+      "floor": "B1层",
+      "grid_axis": "C轴-C/1轴",
+      "start_point": [
+        0.0,
+        0.0,
+        2.5
+      ],
+      "end_point": [
+        10.0,
+        0.0,
+        2.5
+      ],
+      "width": 0.8,
+      "height": 0.4,
+      "diameter": null,
+      "bottom_elevation": 2.5,
+      "top_elevation": 2.9,
+      "has_access_panel": true,
+      "remarks": "走廊"
+    },
+    {
+      "element_id": "TEST-002",
+      "system": "电气_桥架",
+      "floor": "未知楼层",
+      "grid_axis": "C轴-C/1轴",
+      "start_point": [
+        0.0,
+        0.0,
+        2.55
+      ],
+      "end_point": [
+        10.0,
+        0.0,
+        2.55
+      ],
+      "width": 0.4,
+      "height": 0.15,
+      "diameter": null,
+      "bottom_elevation": 2.55,
+      "top_elevation": 2.7,
+      "has_access_panel": false,
+      "remarks": "走廊"
+    },
+    {
+      "element_id": "TEST-003",
+      "system": "给排水_水管",
+      "floor": "B1层",
+      "grid_axis": "未知轴网",
+      "start_point": [
+        0.0,
+        0.0,
+        2.52
+      ],
+      "end_point": [
+        10.0,
+        0.0,
+        2.52
+      ],
+      "width": 0.0,
+      "height": 0.15,
+      "diameter": 0.15,
+      "bottom_elevation": 2.52,
+      "top_elevation": 2.67,
+      "has_access_panel": false,
+      "remarks": "走廊"
+    },
+    {
+      "element_id": "TEST-004",
+      "system": "消防_喷淋",
+      "floor": "B1层",
+      "grid_axis": "D轴-D/1轴",
+      "start_point": [
+        0.0,
+        0.0,
+        2.51
+      ],
+      "end_point": [
+        10.0,
+        0.0,
+        2.51
+      ],
+      "width": 0.0,
+      "height": 0.08,
+      "diameter": 0.08,
+      "bottom_elevation": 2.51,
+      "top_elevation": 2.59,
+      "has_access_panel": false,
+      "remarks": "走廊"
+    },
+    {
+      "element_id": "TEST-005",
+      "system": "暖通_风管",
+      "floor": "1层",
+      "grid_axis": "E轴-E/1轴",
+      "start_point": [
+        0.0,
+        0.0,
+        3.0
+      ],
+      "end_point": [
+        8.0,
+        0.0,
+        3.0
+      ],
+      "width": 1.2,
+      "height": 0.6,
+      "diameter": null,
+      "bottom_elevation": 3.0,
+      "top_elevation": 3.6,
+      "has_access_panel": false,
+      "remarks": ""
+    },
+    {
+      "element_id": "STICK-001",
+      "system": "暖通_风管",
+      "floor": "B1层",
+      "grid_axis": "F轴-F/1轴",
+      "start_point": [
+        0.0,
+        0.0,
+        2.6
+      ],
+      "end_point": [
+        10.0,
+        0.0,
+        2.6
+      ],
+      "width": 0.8,
+      "height": 0.5,
+      "diameter": null,
+      "bottom_elevation": 2.6,
+      "top_elevation": 3.1,
+      "has_access_panel": true,
+      "remarks": "车库"
+    },
+    {
+      "element_id": "STICK-002",
+      "system": "暖通_风管",
+      "floor": "B1层",
+      "grid_axis": "F轴-F/1轴",
+      "start_point": [
+        0.0,
+        0.0,
+        2.6
+      ],
+      "end_point": [
+        10.0,
+        0.0,
+        2.6
+      ],
+      "width": 0.6,
+      "height": 0.3,
+      "diameter": null,
+      "bottom_elevation": 2.6,
+      "top_elevation": 2.9,
+      "has_access_panel": false,
+      "remarks": "车库"
+    },
+    {
+      "element_id": "STICK-003",
+      "system": "电气_桥架",
+      "floor": "B1层",
+      "grid_axis": "F轴-F/1轴",
+      "start_point": [
+        0.0,
+        0.0,
+        2.45
+      ],
+      "end_point": [
+        10.0,
+        0.0,
+        2.45
+      ],
+      "width": 0.4,
+      "height": 0.2,
+      "diameter": null,
+      "bottom_elevation": 2.45,
+      "top_elevation": 2.65,
+      "has_access_panel": false,
+      "remarks": "车库"
+    },
+    {
+      "element_id": "STICK-004",
+      "system": "电气_桥架",
+      "floor": "B1层",
+      "grid_axis": "F轴-F/1轴",
+      "start_point": [
+        0.0,
+        0.0,
+        2.45
+      ],
+      "end_point": [
+        10.0,
+        0.0,
+        2.45
+      ],
+      "width": 0.3,
+      "height": 0.15,
+      "diameter": null,
+      "bottom_elevation": 2.45,
+      "top_elevation": 2.6,
+      "has_access_panel": false,
+      "remarks": "车库"
+    },
+    {
+      "element_id": "STICK-005",
+      "system": "消防_喷淋",
+      "floor": "B1层",
+      "grid_axis": "G轴-G/1轴",
+      "start_point": [
+        0.0,
+        0.0,
+        2.3
+      ],
+      "end_point": [
+        10.0,
+        0.0,
+        2.3
+      ],
+      "width": 0.0,
+      "height": 0.1,
+      "diameter": 0.1,
+      "bottom_elevation": 2.3,
+      "top_elevation": 2.4,
+      "has_access_panel": false,
+      "remarks": "车库"
+    },
+    {
+      "element_id": "STICK-006",
+      "system": "消防_喷淋",
+      "floor": "B1层",
+      "grid_axis": "G轴-G/1轴",
+      "start_point": [
+        0.0,
+        0.0,
+        2.3
+      ],
+      "end_point": [
+        10.0,
+        0.0,
+        2.3
+      ],
+      "width": 0.0,
+      "height": 0.08,
+      "diameter": 0.08,
+      "bottom_elevation": 2.3,
+      "top_elevation": 2.38,
+      "has_access_panel": false,
+      "remarks": "车库"
+    },
+    {
       "element_id": "FIRE-001",
       "system": "消防_喷淋",
       "floor": "B1层",
@@ -461,11 +714,11 @@
       "remarks": "商铺"
     }
   ],
-  "count": 20,
+  "count": 31,
   "system_summary": {
-    "暖通_风管": 6,
-    "消防_喷淋": 4,
-    "电气_桥架": 5,
-    "给排水_水管": 5
+    "暖通_风管": 10,
+    "电气_桥架": 8,
+    "给排水_水管": 6,
+    "消防_喷淋": 7
   }
 }

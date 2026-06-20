@@ -8,6 +8,7 @@ from .config import DEFAULT_DATA_FOLDER, DEFAULT_OUTPUT_FOLDER
 from .reader import read_pipe_list
 from .checker import run_checks
 from .reporter import generate_report
+from .exporter import export_summary
 
 console = Console()
 
@@ -81,7 +82,29 @@ def report(output):
         raise SystemExit(1)
 
 
-@main.command(help="一键执行完整检查流程（读取+检查+报告）")
+@main.command(help="导出检查结果汇总表")
+@click.option('--format', '-f', default='excel',
+              type=click.Choice(['excel', 'csv'], case_sensitive=False),
+              help='导出格式（excel或csv），默认: excel')
+@click.option('--output', '-o', default=DEFAULT_OUTPUT_FOLDER,
+              help=f'输出文件夹路径，默认: {DEFAULT_OUTPUT_FOLDER}')
+@click.option('--filename', '-n', default=None,
+              help='输出文件名（可选）')
+def export(format, output, filename):
+    """导出检查结果汇总表为CSV或Excel"""
+    console.print(Panel(
+        Text("📤 导出汇总表", style="bold blue", justify="center"),
+        border_style="blue"
+    ))
+
+    try:
+        export_summary(format, output, filename)
+    except Exception as e:
+        console.print(f"[red]✗ 导出失败: {str(e)}[/red]")
+        raise SystemExit(1)
+
+
+@main.command(help="一键执行完整检查流程（读取+检查+报告+导出）")
 @click.option('--folder', '-f', default=DEFAULT_DATA_FOLDER,
               help=f'管线清单文件夹路径，默认: {DEFAULT_DATA_FOLDER}')
 @click.option('--project-type', '-t',
@@ -90,7 +113,10 @@ def report(output):
               help='项目类型（商业综合体、医院、住宅地下室）')
 @click.option('--output', '-o', default=DEFAULT_OUTPUT_FOLDER,
               help=f'输出文件夹路径，默认: {DEFAULT_OUTPUT_FOLDER}')
-def run(folder, project_type, output):
+@click.option('--export-format', '-e', default=None,
+              type=click.Choice(['excel', 'csv'], case_sensitive=False),
+              help='完成后自动导出汇总表（可选）')
+def run(folder, project_type, output, export_format):
     """一键执行完整检查流程"""
     console.print(Panel(
         Text("⚡ 一键管综检查", style="bold yellow", justify="center"),
@@ -108,6 +134,10 @@ def run(folder, project_type, output):
 
         console.print("\n[bold]第三步: 生成检查报告[/bold]")
         generate_report(output)
+
+        if export_format:
+            console.print(f"\n[bold]第四步: 导出{export_format.upper()}汇总表[/bold]")
+            export_summary(export_format, output)
 
         console.print("\n[bold green]✓ 完整检查流程执行完成！[/bold green]")
 

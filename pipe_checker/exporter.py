@@ -1,0 +1,249 @@
+import os
+import pandas as pd
+from datetime import datetime
+from typing import List, Dict
+from collections import defaultdict
+from rich.console import Console
+from .models import CheckIssue, RiskLevel, IssueType, ProjectType, PipeSystem
+from .utils import load_json
+from .config import DEFAULT_OUTPUT_FOLDER
+
+console = Console()
+
+
+class ResultExporter:
+    def __init__(self, output_folder: str = DEFAULT_OUTPUT_FOLDER):
+        self.output_folder = output_folder
+        self.issues: List[CheckIssue] = []
+        self.project_type: ProjectType = None
+        self.metadata: Dict = {}
+        self.validation_issues: List[Dict] = []
+
+    def load_data(self) -> None:
+        issues_file = os.path.join(self.output_folder, "check_issues.json")
+        metadata_file = os.path.join(self.output_folder, "project_metadata.json")
+        validation_file = os.path.join(self.output_folder, "validation_issues.json")
+
+        if not os.path.exists(issues_file):
+            raise FileNotFoundError(f"未找到检查结果文件: {issues_file}，请先执行 'check' 命令。")
+
+        issues_data = load_json(issues_file)
+        self.project_type = ProjectType(issues_data.get("project_type", ProjectType.COMMERCIAL.value))
+        self.issues = self._deserialize_issues(issues_data.get("issues", []))
+
+        if os.path.exists(metadata_file):
+            self.metadata = load_json(metadata_file)
+
+        if os.path.exists(validation_file):
+            v_data = load_json(validation_file)
+            self.validation_issues = v_data.get("issues", [])
+
+    def _deserialize_issues(self, issues_data: List[Dict]) -> List[CheckIssue]:
+        issues = []
+        for i in issues_data:
+            systems = []
+            for s in i.get("systems", []):
+                try:
+                    systems.append(PipeSystem(s))
+                except (ValueError, KeyError):
+                    pass
+            issue = CheckIssue(
+                issue_type=IssueType(i["issue_type"]),
+                risk_level=RiskLevel(i["risk_level"]),
+                floor=i["floor"],
+                grid_axis=i["grid_axis"],
+                description=i["description"],
+                involved_elements=i["involved_elements"],
+                systems=systems,
+                suggestion=i.get("suggestion", ""),
+                details=i.get("details", {}),
+            )
+            issues.append(issue)
+        return issues
+
+    def export_to_csv(self, filename: str = None) -> str:
+        if not self.issues:
+            self.load_data()
+
+        if filename is None:
+            filename = f"管综检查汇总_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+
+        filepath = os.path.join(self.output_folder, filename)
+        os.makedirs(os.path.dirname(filepath), exist_ok=True)
+
+        df = self._build_summary_dataframe()
+        df.to_csv(filepath, index=False, encoding='utf-8-sig')
+
+        console.print(f"[green]✓ CSV汇总表已导出: {filepath}[/green]")
+        return filepath
+
+    def export_to_excel(self, filename: str = None) -> str:
+        if not self.issues:
+            self.load_data()
+
+        if filename is None:
+            filename = f"管综检查汇总_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+
+        filepath = os.path.join(self.output_folder, filename)
+        os.makedirs(os.path.dirname(filepath), exist_ok=True)
+
+        with pd.ExcelWriter(filepath, engine='openpyxl') as writer:
+            df_summary = self._build_summary_dataframe()
+            df_summary.to_excel(writer, sheet_name='检查问题汇总', index=False)
+
+            if self.validation_issues:
+                df_validation = self._build_validation_dataframe()
+                df_validation.to_excel(writer, sheet_name='数据缺失提醒', index=False)
+
+            df_stats = self._build_statistics_dataframe()
+            df_stats.to_excel(writer, sheet_name='统计概览', index=False)
+
+            df_by_system = self._build_system_summary_dataframe()
+            df_by_system.to_excel(writer, sheet_name='各专业问题统计', index=False)
+
+            self._adjust_column_widths(writer)
+
+        console.print(f"[green]✓ Excel汇总表已导出: {filepath}[/green]")
+        console.print(f"  包含工作表: 检查问题汇总{'、数据缺失提醒' if self.validation_issues else ''}、统计概览、各专业问题统计")
+        return filepath
+
+    def _build_summary_dataframe(self) -> pd.DataFrame:
+        data = []
+        risk_order = {"高风险": 1, "中风险": 2, "低风险": 3}
+
+        sorted_issues = sorted(
+            self.issues,
+            key=lambda x: (risk_order.get(x.risk_level.value, 99), x.floor, x.grid_axis, x.primary_system_display)
+        )
+
+        for idx, issue in enumerate(sorted_issues, 1):
+            systems_display = "、".join([s.value for s in issue.systems]) if issue.systems else issue.primary_system_display
+            is_stuck = issue.details.get('is_stuck', False)
+
+            row = {
+                '序号': idx,
+                '楼层': issue.floor,
+                '轴网': issue.grid_axis,
+                '专业': systems_display,
+                '问题类型': issue.issue_type.value,
+                '风险等级': issue.risk_level.value,
+                '构件编号': ", ".join(issue.involved_elements),
+                '问题描述': issue.description,
+                '处理建议': issue.suggestion,
+                '是否贴紧': '是' if is_stuck else '否',
+                '详情备注': self._format_details(issue.details),
+            }
+            data.append(row)
+
+        return pd.DataFrame(data)
+
+    def _build_validation_dataframe(self) -> pd.DataFrame:
+        data = []
+        for idx, issue in enumerate(self.validation_issues, 1):
+            row = {
+                '序号': idx,
+                '源文件': issue.get('source_file', 'N/A'),
+                '行号': issue.get('row_number', 'N/A'),
+                '缺失字段': ", ".join(issue.get('missing_fields', [])),
+                '构件编号': issue.get('row_data', {}).get('构件编号', issue.get('row_data', {}).get('ElementID', 'N/A')),
+                '系统': issue.get('row_data', {}).get('系统', issue.get('row_data', {}).get('System', 'N/A')),
+                '补全状态': '待补全',
+            }
+            data.append(row)
+        return pd.DataFrame(data)
+
+    def _build_statistics_dataframe(self) -> pd.DataFrame:
+        high = len([i for i in self.issues if i.risk_level == RiskLevel.HIGH])
+        medium = len([i for i in self.issues if i.risk_level == RiskLevel.MEDIUM])
+        low = len([i for i in self.issues if i.risk_level == RiskLevel.LOW])
+        total = len(self.issues)
+
+        data = [
+            {'项目': '项目类型', '数值': self.project_type.value},
+            {'项目': '导出时间', '数值': datetime.now().strftime('%Y-%m-%d %H:%M:%S')},
+            {'项目': '管线总数量', '数值': self.metadata.get('total_pipes', 'N/A')},
+            {'项目': '检查问题总数', '数值': total},
+            {'项目': '高风险问题数', '数值': high},
+            {'项目': '中风险问题数', '数值': medium},
+            {'项目': '低风险问题数', '数值': low},
+            {'项目': '数据缺失记录数', '数值': len(self.validation_issues)},
+        ]
+
+        issue_type_stats = defaultdict(int)
+        for issue in self.issues:
+            issue_type_stats[issue.issue_type.value] += 1
+
+        for issue_type, count in sorted(issue_type_stats.items()):
+            data.append({'项目': f'{issue_type}问题数', '数值': count})
+
+        return pd.DataFrame(data)
+
+    def _build_system_summary_dataframe(self) -> pd.DataFrame:
+        system_stats = defaultdict(lambda: {'高风险': 0, '中风险': 0, '低风险': 0, '总数': 0})
+
+        for issue in self.issues:
+            system_display = issue.primary_system_display
+            system_stats[system_display][issue.risk_level.value] += 1
+            system_stats[system_display]['总数'] += 1
+
+        data = []
+        for system, stats in sorted(system_stats.items()):
+            row = {
+                '专业': system,
+                '高风险': stats['高风险'],
+                '中风险': stats['中风险'],
+                '低风险': stats['低风险'],
+                '合计': stats['总数'],
+            }
+            data.append(row)
+
+        return pd.DataFrame(data)
+
+    def _format_details(self, details: Dict) -> str:
+        if not details:
+            return ""
+
+        parts = []
+        spacing = details.get('spacing')
+        if spacing is not None:
+            parts.append(f"间距: {spacing:.2f}m")
+
+        overlap = details.get('overlap', details.get('elevation_overlap'))
+        if overlap is not None and overlap > 0:
+            parts.append(f"重叠: {overlap:.2f}m")
+
+        deficit = details.get('deficit')
+        if deficit is not None:
+            parts.append(f"差值: {deficit:.2f}m")
+
+        clearance = details.get('clearance')
+        if clearance is not None:
+            parts.append(f"净距: {clearance:.2f}m")
+
+        return "; ".join(parts)
+
+    def _adjust_column_widths(self, writer) -> None:
+        for sheet_name in writer.sheets:
+            worksheet = writer.sheets[sheet_name]
+            for column in worksheet.columns:
+                max_length = 0
+                column_letter = column[0].column_letter
+                for cell in column:
+                    try:
+                        if len(str(cell.value)) > max_length:
+                            max_length = len(str(cell.value))
+                    except:
+                        pass
+                adjusted_width = min(max_length + 2, 50)
+                worksheet.column_dimensions[column_letter].width = adjusted_width
+
+
+def export_summary(format_type: str = "excel", output_folder: str = DEFAULT_OUTPUT_FOLDER, filename: str = None) -> str:
+    exporter = ResultExporter(output_folder)
+
+    if format_type.lower() == "csv":
+        return exporter.export_to_csv(filename)
+    elif format_type.lower() in ["excel", "xlsx", "xls"]:
+        return exporter.export_to_excel(filename)
+    else:
+        raise ValueError(f"不支持的导出格式: {format_type}，请使用 'csv' 或 'excel'")
